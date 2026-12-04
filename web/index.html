@@ -579,8 +579,8 @@ function disputeCard(w) {
   const view = x => { const d = disputeFor(x.customer_id); return d ? { ...x, owner: d.owner || x.owner, due: d.due_date ? String(d.due_date).slice(0, 10) : x.due, status: d.status || x.status } : x; };
   const total = rows.reduce((a, x) => a + x.overdue, 0);
   return `<div class="card mt"><div class="cardhead"><h3>Disputes <span class="hint">overdue invoices a support ticket disputes · each has an owner, a resolve-by date and a status that carries week to week · past-date disputes go to Needs attention</span></h3>${ownerChip('Dana Ruiz, VP Finance')}</div>
-    <p class="small muted" style="margin:0 0 8px">${rows.length} disputes · ${usd(total)}. The account manager owns each one, with the support agent on the ticket. Dates default to 10 working days after the dispute first appeared; Dana can change them.</p>
-    ${tbl(['Customer', 'Disputed ', 'Owner', 'Support agent', 'On hold since', 'Resolve by', 'Status', ''], rows.map(view).map(x => {
+    <p class="small muted" style="margin:0 0 8px">${rows.length} disputes · ${usd(total)}. Owners are proposed (the account manager, with the support agent on the ticket) until the Head of Customer Success and the VP Finance agree. Dates default to 10 working days after the dispute first appeared; Dana can change them.</p>
+    ${tbl(['Customer', 'Disputed ', 'Proposed owner', 'Support agent', 'On hold since', 'Resolve by', 'Status', ''], rows.map(view).map(x => {
       const late = x.status !== 'paid' && x.status !== 'credit note issued' && current.week_end > x.due;
       return [`${esc(x.customer)}${x.top50 ? '<br><span class="status warn">Top 50: via account manager</span>' : ''}`, usd(x.overdue),
         `<input class="d-owner" data-c="${esc(x.customer_id)}" value="${esc(x.owner || '')}" style="width:150px">`, esc(x.support_agent || ''),

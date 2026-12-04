@@ -568,9 +568,12 @@ function overdueTickets(w) {
     ${tbl(['Recommendation', 'Customer', 'Overdue ', 'Oldest invoice', 'Account manager', 'Open tickets (Zendesk)', 'Why'], rows.map(x => [
       x.group ? `<span class="status ${GROUP[x.group][0]}">${GROUP[x.group][1]}</span>` : '', `${esc(x.customer)}${x.plan ? `<br><span class="small muted">${esc(x.plan)}</span>` : ''}${x.top50 ? '<br><span class="status warn">Top 50: via account manager</span>' : ''}`, usd(x.overdue),
       x.oldest_days != null ? `${x.oldest_days} days<br><span class="small muted">${esc(x.bucket)}</span>` : '', esc(x.account_manager || ''),
-      (x.tickets || (x.ticket_ids || []).map(id => ({ id }))).map(t => `<span class="tk"><b>${esc(t.id)}</b>${t.category || t.topic ? ' · ' + esc(t.category || t.topic) : ''}${t.open_days != null ? ' · open ' + t.open_days + 'd' : ''}${t.assignee ? ' · ' + esc(t.assignee.split(' ')[0]) : ''}</span>`).join(''),
+      (x.tickets || (x.ticket_ids || []).map(id => ({ id }))).map(t => `<span class="tk"><b>${ticketLink(t.id)}</b>${t.category || t.topic ? ' · ' + esc(t.category || t.topic) : ''}${t.open_days != null ? ' · open ' + t.open_days + 'd' : ''}${t.assignee ? ' · ' + esc(t.assignee.split(' ')[0]) : ''}</span>`).join(''),
       esc(x.why || '')]), 'None this week.')}</div>`;
 }
+// Ticket links open the ticket in Zendesk, so the customer's words stay in Zendesk. Set ZENDESK_TICKET_URL in config.js.
+const ticketUrl = id => ((window.APP_CONFIG && APP_CONFIG.ZENDESK_TICKET_URL) || 'https://ledgerline.zendesk.com/agent/tickets/{id}').replace('{id}', String(id).replace(/^T/, ''));
+const ticketLink = id => `<a href="${esc(ticketUrl(id))}" target="_blank" rel="noopener">${esc(id)}</a>`;
 const DSTATUS = [['open', 'Open'], ['resolution agreed', 'Resolution agreed'], ['credit note issued', 'Credit note issued'], ['paid', 'Paid']];
 const disputeFor = id => disputes.filter(x => x.customer_id === id).slice(-1)[0];
 function disputeCard(w) {
@@ -580,9 +583,11 @@ function disputeCard(w) {
   const total = rows.reduce((a, x) => a + x.overdue, 0);
   return `<div class="card mt"><div class="cardhead"><h3>Disputes <span class="hint">overdue invoices a support ticket disputes · each has an owner, a resolve-by date and a status that carries week to week · past-date disputes go to Needs attention</span></h3>${ownerChip('Dana Ruiz, VP Finance')}</div>
     <p class="small muted" style="margin:0 0 8px">${rows.length} disputes · ${usd(total)}. Owners are proposed (the account manager, with the support agent on the ticket) until the Head of Customer Success and the VP Finance agree. Dates default to 10 working days after the dispute first appeared; Dana can change them.</p>
-    ${tbl(['Customer', 'Disputed ', 'Proposed owner', 'Support agent', 'On hold since', 'Resolve by', 'Status', ''], rows.map(view).map(x => {
+    ${tbl(['Customer', 'Disputed ', 'Ticket', 'Proposed owner', 'Support agent', 'On hold since', 'Resolve by', 'Status', ''], rows.map(view).map(x => {
       const late = x.status !== 'paid' && x.status !== 'credit note issued' && current.week_end > x.due;
+      const disputing = (x.tickets || []).filter(t => (t.names_invoice || []).length);
       return [`${esc(x.customer)}${x.top50 ? '<br><span class="status warn">Top 50: via account manager</span>' : ''}`, usd(x.overdue),
+        (disputing.length ? disputing : (x.tickets || [])).map(t => `<span class="tk">${ticketLink(t.id)}${t.names_invoice && t.names_invoice.length ? ' · ' + esc(t.names_invoice[0]) : ''}</span>`).join(''),
         `<input class="d-owner" data-c="${esc(x.customer_id)}" value="${esc(x.owner || '')}" style="width:150px">`, esc(x.support_agent || ''),
         x.on_hold_since ? day(x.on_hold_since) : '',
         `<input type="date" class="d-due" data-c="${esc(x.customer_id)}" value="${esc(x.due || '')}">${late ? '<br><span class="status bad">Past date</span>' : ''}`,

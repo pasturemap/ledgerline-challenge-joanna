@@ -76,16 +76,22 @@
   /* Three uniform columns: area, what, owner (a fourth for the reviewer's check on the digest page) */
   .rows.cols li, .colhead { display: grid; grid-template-columns: 120px minmax(0, 1fr) 160px; gap: 16px; align-items: start; }
   .rows.cols.fbk li, .colhead.fbk { grid-template-columns: 120px minmax(0, 1fr) 160px 128px; }
-  .rows.cols .area { white-space: normal; text-align: left; justify-self: start; line-height: 1.3; border-radius: 8px; padding: 3px 9px; }
+  .rows.cols .area { white-space: normal; text-align: left; justify-self: start; line-height: 1.3; border-radius: 8px; padding: 3px 9px; align-items: flex-start; }
+  .rows.cols .area svg { margin-top: 1px; }
   .rows.cols .who { white-space: normal; align-items: center; } .rows.cols .who .avatar { flex: none; }
   .colhead { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 4px 0 8px; border-bottom: 1px solid var(--line); }
-  .rows .more { font-size: 12px; font-weight: 600; color: var(--coral); white-space: nowrap; margin-left: 4px; }
+  .rows .more { font-size: 12px; font-weight: 600; color: var(--navy); text-decoration: underline; white-space: nowrap; margin-left: 4px; }
   .cardhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
   .why { margin: 0; padding-left: 18px; } .why li { margin: 6px 0; line-height: 1.45; }
   .tk { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
   .groups div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; } .groups b { font-size: 18px; color: var(--navy); display: block; }
-  .area { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; color: #fff; background: var(--navy); }
+  .area { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; color: var(--navy); background: var(--chip); display: inline-flex; align-items: center; gap: 5px; }
+  .area svg { width: 12px; height: 12px; flex: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 12px; color: var(--muted); margin: 10px 2px 0; }
+  .legend > span { display: inline-flex; align-items: center; gap: 6px; } .lg-bad { color: var(--bad); } .lg-good { color: var(--navy); }
+  .lg-bar { display: inline-block; width: 22px; height: 3px; background: var(--navy); } .lg-bar.bad { background: var(--coral); }
+  .lg-dash { display: inline-block; width: 22px; border-top: 2px dashed var(--navy); }
   .who { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--slate); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
   .chk { color: var(--bad); font-size: 12px; font-weight: 600; margin-left: 6px; }
@@ -302,10 +308,17 @@ const METRICS = {
   csat:           { label: 'Support satisfaction', fmt: pct0, full: pct, agg: 'avg', good: 'up', goal: 84 },
   backlog:        { label: 'Open tickets (backlog)', fmt: n0, full: n0, agg: 'last', good: 'down' },
 };
-const AREA = { arr: ['Revenue', C.navy], customers: ['Customers', C.navy], retention: ['Retention', C.navy], cash: ['Cash', C.teal],
-  overdue: ['Collections', C.teal], cash_application: ['Cash matching', C.teal], leads: ['Leads', C.purple], demo_response: ['Demo response', C.purple],
-  pipeline: ['Pipeline', C.purple], support: ['Support', C.coral], data: ['Data', C.grey] };
-const areaChip = (k, label) => { const a = AREA[k] || [k, C.grey]; return `<span class="area" style="background:${a[1]}">${esc(label || a[0])}</span>`; };
+// Area badges are neutral: the label and icon say which department owns the line. Red is kept for "worse" or "off goal".
+const AREA = { arr: ['Revenue', 'revenue'], customers: ['Customers', 'revenue'], retention: ['Retention', 'revenue'], cash: ['Cash', 'cash'],
+  overdue: ['Collections', 'cash'], cash_application: ['Cash matching', 'cash'], leads: ['Leads', 'sales'], demo_response: ['Demo response', 'sales'],
+  pipeline: ['Pipeline', 'sales'], support: ['Support', 'support'], data: ['Data', 'sources'] };
+const areaChip = (k, label) => { const a = AREA[k] || [k, 'sources'];
+  return `<span class="area"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[a[1]] || ''}</svg>${esc(label || a[0])}</span>`; };
+function legend(extra = '') {
+  return `<div class="legend"><span><span class="area"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.support}</svg>Area</span> department that owns the line</span>
+    <span><b class="lg-bad">▼ red</b> worse than last week</span><span><b class="lg-good">▲ navy</b> better than last week</span>
+    <span><i class="lg-bar bad"></i> not on goal</span><span><i class="lg-bar"></i> on goal</span><span><i class="lg-dash"></i> goal line</span>${extra}</div>`;
+}
 const ownerChip = o => o ? `<span class="who"><span class="avatar">${esc(initials(o))}</span>${esc(o.split(',')[0])}</span>` : '<span></span>';
 // Where to drill in from a digest line
 const DRILL = { overdue: 'cash', cash_application: 'cash', cash: 'cash', support: 'support', demo_response: 'sales', leads: 'sales', pipeline: 'sales',
@@ -373,8 +386,8 @@ function lineChart(id, series, fmt, color, opts = {}) {
   const sets = [{ data: series.map(p => p.y), borderColor: color, backgroundColor: color + '22', fill: !!opts.fill, tension: .3,
     pointRadius: n > 16 ? 0 : 3, borderWidth: 2, spanGaps: true, segment: segFor(cut),
     datalabels: { display: sparseLabel(n), align: 'top', anchor: 'end', font: { size: 10, weight: '500' }, color: '#3b4652', formatter: v => fmt(v) } }];
-  if (opts.goal != null) sets.push({ data: series.map(() => opts.goal), borderColor: C.coral, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false,
-    datalabels: { display: ctx => ctx.dataIndex === n - 1, align: 'bottom', anchor: 'end', color: C.coral, font: { size: 10, weight: '600' }, formatter: () => 'Goal ' + fmt(opts.goal) } });
+  if (opts.goal != null) sets.push({ data: series.map(() => opts.goal), borderColor: C.navy, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false,
+    datalabels: { display: ctx => ctx.dataIndex === n - 1, align: 'bottom', anchor: 'end', color: C.navy, font: { size: 10, weight: '600' }, formatter: () => 'Goal ' + fmt(opts.goal) } });
   charts.push(new Chart(el, { type: 'line', data: { labels: labelsFor(series), datasets: sets }, plugins: [defMarker],
     options: { maintainAspectRatio: false, layout: { padding: { top: 20, right: opts.goal != null ? 56 : 18, left: 4 } },
       plugins: { legend: { display: false }, defMarker: cut || {}, tooltip: { callbacks: { label: c => fmt(c.raw) + (cut && cut.fwd && c.dataIndex < cut.idx ? ' (old definition)' : '') } } },
@@ -469,6 +482,7 @@ function pageOverview(w) {
     ${noTickets ? tile('customers', { link: 'revenue', sub: `${m.customers.won} won · ${m.customers.lost} lost` })
       : tile('sla', { link: 'support', label: 'Tickets answered within target', sub: `Enterprise missed ${m.support.enterprise_missed} of ${m.support.enterprise_tickets} · ${pct0(m.support.csat_pct)} satisfied` })}
   </div>
+  ${legend()}
   <div class="card mt"><div class="cardhead"><h3>What changed this week <span class="hint">${summaryLabel()} · ${current.status === 'approved' ? 'approved by the COO' : 'awaiting COO review'}</span></h3>
       <a class="btn ${current.status === 'approved' ? '' : 'primary'}" href="#digest">${current.status === 'approved' ? 'View approved digest' : 'Review and approve'}</a></div>
     ${s ? `<p class="headline">${esc(s.headline)}</p>${colHead()}<ul class="rows cols">${s.changes.map(c => itemRow(c)).join('')}</ul>`
@@ -478,14 +492,14 @@ function pageOverview(w) {
   <div class="mt">${goalsCard(w)}</div>`;
 }
 function postOverview() {
-  [['arr', C.navy], ['nrr', C.navy], ['cash', C.teal], ['overdue', C.coral], ['won_value', C.purple], ['pipeline', C.purple], ['demo_within_hour', C.amber]].forEach(([k, c]) => spark('sp-' + k, k, c));
-  if (current.payload.metrics.support.available === false) spark('sp-customers', 'customers', C.navy); else spark('sp-sla', 'sla', C.coral);
+  [['arr', C.navy], ['nrr', C.navy], ['cash', C.teal], ['overdue', C.teal], ['won_value', C.purple], ['pipeline', C.purple], ['demo_within_hour', C.amber]].forEach(([k, c]) => spark('sp-' + k, k, c));
+  if (current.payload.metrics.support.available === false) spark('sp-customers', 'customers', C.navy); else spark('sp-sla', 'sla', C.teal);
 }
 
 function pageRevenue(w) {
   const m = w.metrics, a = m.arr, parts = dict(a.parts);
-  const kindArea = { 'New customer': 'arr', Expansion: 'arr', Contraction: 'support', Lost: 'support' };
-  const ev = a.drivers.map(d => { const i = d.indexOf(': '); const kind = d.slice(0, i); return [areaChip(kindArea[kind] || 'arr', kind), esc(d.slice(i + 2))]; });
+  const ev = a.drivers.map(d => { const i = d.indexOf(': '); const kind = d.slice(0, i);
+    return [`<span class="status ${['Lost', 'Contraction'].includes(kind) ? 'bad' : 'ok'}">${esc(kind)}</span>`, esc(d.slice(i + 2))]; });
   return `${rangeBar()}
   <div class="grid g4">
     ${tile('arr', { sub: `${delta(a.value, a.prior, 'up', usd)} · MRR ${short(a.mrr)}` })}
@@ -564,10 +578,10 @@ function cashPace(w) {
 }
 function postCash() {
   const ws = current.week_start;
-  lineChart('ch-overdue', seriesFor('overdue', ws, range), short, C.coral, { goal: 420000 });
+  lineChart('ch-overdue', seriesFor('overdue', ws, range), short, C.teal, { goal: 420000 });
   const s = seriesFor('cash', ws, range);
   barChart('ch-cash', labelsFor(s), [{ label: 'Cash collected', data: s.map(p => p.y), backgroundColor: C.teal }], short);
-  [['cash', C.teal], ['overdue', C.coral], ['likely_paid', C.amber], ['unmatched_cash', C.teal]].forEach(([k, c]) => spark('sp-' + k, k, c));
+  [['cash', C.teal], ['overdue', C.teal], ['likely_paid', C.amber], ['unmatched_cash', C.teal]].forEach(([k, c]) => spark('sp-' + k, k, c));
 }
 
 function pageSales(w) {
@@ -639,11 +653,11 @@ function postSupport() {
   if (sp.available === false) return;
   const avail = numbers.filter(r => r.week_start >= '2026-07-06' && r.week_start <= ws).length;
   const n = range === 0 ? avail : Math.min(range, avail);
-  lineChart('ch-sla', seriesFor('sla', ws, n), pct0, C.coral);
+  lineChart('ch-sla', seriesFor('sla', ws, n), pct0, C.teal);
   lineChart('ch-csat', seriesFor('csat', ws, n), pct0, C.navy, { goal: 84 });
   const t = Object.entries(sp.topics).sort((a, b) => b[1] - a[1]);
-  barChart('ch-topics', t.map(x => x[0]), [{ label: 'Tickets', data: t.map(x => x[1]), backgroundColor: C.coral }], n0, { horizontal: true });
-  [['tickets', C.coral], ['sla', C.coral], ['ent_within_hour', C.coral], ['csat', C.navy], ['backlog', C.coral]].forEach(([k, c]) => spark('sp-' + k, k, c));
+  barChart('ch-topics', t.map(x => x[0]), [{ label: 'Tickets', data: t.map(x => x[1]), backgroundColor: C.teal }], n0, { horizontal: true });
+  [['tickets', C.teal], ['sla', C.teal], ['ent_within_hour', C.teal], ['csat', C.navy], ['backlog', C.teal]].forEach(([k, c]) => spark('sp-' + k, k, c));
 }
 
 // ---------- reviewer feedback ----------
@@ -709,6 +723,7 @@ function pageDigest(w) {
     <div class="card"><h3>Draft for the week of ${day(w.week_start)} <span class="hint">${summaryLabel()}</span></h3>
       <p class="headline">${esc(s.headline)}${chk(s.checks && s.checks.headline)}</p>
       ${s.unverified_count ? `<div class="note">${s.unverified_count} number(s) are not in the computed facts and are marked in red.</div>` : ''}
+      ${legend('<span><span class="status warn">Wrong · Code</span> who fixes it next time</span>')}
       <h3 class="mt2">The five things that changed</h3>${colHead(true)}<ul class="rows cols fbk">${s.changes.map((c, i) => row(c, i, s.checks && s.checks.changes, 'change-')).join('')}</ul>
       <h3 class="mt2">Needs attention</h3>${colHead(true)}<ul class="rows cols fbk">${s.needs_attention.map((c, i) => row(c, i, s.checks && s.checks.needs_attention, 'attention-')).join('')}</ul>
       ${(s.not_explained || []).length ? `<h3 class="mt2">Not explained by the data</h3>${list(s.not_explained.map(esc))}` : ''}

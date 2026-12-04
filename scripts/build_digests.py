@@ -18,7 +18,7 @@ from sqlalchemy import text
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from digest_engine import SERIES, build_all, weekly_numbers  # noqa: E402
-from load_csvs import get_engine  # noqa: E402
+from load_csvs import ensure_access, get_engine, secure_read_only  # noqa: E402
 from digest_engine import AS_OF  # noqa: E402
 
 # Production system each dataset comes from. For the challenge they are loaded from data room exports.
@@ -75,37 +75,39 @@ create table if not exists public.sources (
 );
 alter table public.sources enable row level security;
 drop policy if exists "public read" on public.sources;
-create policy "public read" on public.sources for select to anon, authenticated using (true);
-grant select on public.sources to anon, authenticated;
+create policy "public read" on public.sources for select to authenticated using (public.is_allowed());
+grant select on public.sources to authenticated;
 create table if not exists public.pipeline_runs (
     id bigserial primary key, run_at timestamptz, trigger text, weeks_built integer,
     checks_passed integer, checks_total integer, data_as_of text
 );
 alter table public.pipeline_runs enable row level security;
 drop policy if exists "public read" on public.pipeline_runs;
-create policy "public read" on public.pipeline_runs for select to anon, authenticated using (true);
-grant select on public.pipeline_runs to anon, authenticated;
+create policy "public read" on public.pipeline_runs for select to authenticated using (public.is_allowed());
+grant select on public.pipeline_runs to authenticated;
 alter table public.weekly_numbers enable row level security;
 drop policy if exists "public read" on public.weekly_numbers;
-create policy "public read" on public.weekly_numbers for select to anon, authenticated using (true);
-grant select on public.weekly_numbers to anon, authenticated;
+create policy "public read" on public.weekly_numbers for select to authenticated using (public.is_allowed());
+grant select on public.weekly_numbers to authenticated;
 create table if not exists public.match_overrides (
     id bigserial primary key, payment_id text, invoice_id text, decided_by text, note text,
     created_at timestamptz default now()
 );
 alter table public.match_overrides enable row level security;
 drop policy if exists "public read" on public.match_overrides;
-create policy "public read" on public.match_overrides for select to anon, authenticated using (true);
+create policy "public read" on public.match_overrides for select to authenticated using (public.is_allowed());
 drop policy if exists "public insert" on public.match_overrides;
-create policy "public insert" on public.match_overrides for insert to anon, authenticated with check (true);
-grant select, insert on public.match_overrides to anon, authenticated;
-grant usage, select on sequence public.match_overrides_id_seq to anon, authenticated;
+create policy "public insert" on public.match_overrides for insert to authenticated with check (public.is_allowed());
+grant select, insert on public.match_overrides to authenticated;
+grant usage, select on sequence public.match_overrides_id_seq to authenticated;
 create table if not exists public.app_settings (key text primary key, value text, updated_at timestamptz);
 alter table public.app_settings enable row level security;
 drop policy if exists "public read" on public.app_settings;
-create policy "public read" on public.app_settings for select to anon, authenticated using (true);
-grant select on public.app_settings to anon, authenticated;
+create policy "public read" on public.app_settings for select to authenticated using (public.is_allowed());
+grant select on public.app_settings to authenticated;
 alter table public.sources add column if not exists fix text;
+revoke all on all tables in schema public from anon;
+revoke all on all sequences in schema public from anon;
 create table if not exists public.digest_feedback (
     id bigserial primary key,
     week_start date,
@@ -120,29 +122,55 @@ alter table public.numbers_checks enable row level security;
 alter table public.digest_feedback enable row level security;
 
 drop policy if exists "public read" on public.digests;
-create policy "public read" on public.digests for select to anon, authenticated using (true);
+create policy "public read" on public.digests for select to authenticated using (public.is_allowed());
 drop policy if exists "review update" on public.digests;
-create policy "review update" on public.digests for update to anon, authenticated using (true) with check (true);
-grant select on public.digests to anon, authenticated;
-revoke update on public.digests from anon, authenticated;
-grant update (status, edited_summary, reviewer_note, reviewed_at) on public.digests to anon, authenticated;
+create policy "review update" on public.digests for update to authenticated using (public.is_allowed()) with check (public.is_allowed());
+grant select on public.digests to authenticated;
+revoke all on public.digests from anon;
+revoke update on public.digests from authenticated;
+grant update (status, edited_summary, reviewer_note, reviewed_at) on public.digests to authenticated;
 
 drop policy if exists "public read" on public.numbers_checks;
-create policy "public read" on public.numbers_checks for select to anon, authenticated using (true);
-grant select on public.numbers_checks to anon, authenticated;
+create policy "public read" on public.numbers_checks for select to authenticated using (public.is_allowed());
+grant select on public.numbers_checks to authenticated;
 
 drop policy if exists "public read" on public.digest_feedback;
-create policy "public read" on public.digest_feedback for select to anon, authenticated using (true);
+create policy "public read" on public.digest_feedback for select to authenticated using (public.is_allowed());
 drop policy if exists "public insert" on public.digest_feedback;
-create policy "public insert" on public.digest_feedback for insert to anon, authenticated with check (true);
-grant select, insert on public.digest_feedback to anon, authenticated;
-grant usage, select on sequence public.digest_feedback_id_seq to anon, authenticated;
+create policy "public insert" on public.digest_feedback for insert to authenticated with check (public.is_allowed());
+grant select, insert on public.digest_feedback to authenticated;
+grant usage, select on sequence public.digest_feedback_id_seq to authenticated;
 """
+
+
+ACCESS_FILE = Path(__file__).resolve().parent.parent / "access" / "allowed_users.csv"
+
+
+def sync_allowed_users(conn):
+    """The approved list lives in access/allowed_users.csv (email, name, role). Each run makes the
+    database match the file, so removing someone from the file removes their access."""
+    if not ACCESS_FILE.exists():
+        print("  No access/allowed_users.csv: nobody can sign in until it exists.")
+        return
+    people = pd.read_csv(ACCESS_FILE).fillna("")
+    conn.execute(text("delete from public.allowed_users"))
+    for r in people.itertuples():
+        conn.execute(text("insert into public.allowed_users (email, name, role) values (lower(:e), :n, :r)"),
+                     {"e": r.email.strip(), "n": r.name, "r": r.role})
+    print(f"  Approved users: {len(people)}")
 
 
 def main():
     engine = get_engine()
     with engine.begin() as conn:
+        ensure_access(conn)
+        sync_allowed_users(conn)
+        loaded = []
+        if conn.execute(text("select to_regclass('public.load_log')")).scalar():
+            loaded = [r[0] for r in conn.execute(text("select table_name from public.load_log"))]
+        for t in sorted(set(TABLES + loaded + ["load_log"])):
+            if conn.execute(text("select to_regclass(:t)"), {"t": f"public.{t}"}).scalar():
+                secure_read_only(conn, t)
         schema = SCHEMA.replace("__COLS__", ", ".join(f"{k} numeric" for k in SERIES))
         for stmt in [s for s in schema.split(";") if s.strip()]:
             conn.execute(text(stmt))

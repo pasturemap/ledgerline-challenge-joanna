@@ -50,15 +50,41 @@ def table_name_for(path: Path) -> str:
     return name
 
 
+# Access: only signed-in people on the approved list (public.allowed_users) can read anything.
+ACCESS_SQL = """
+create table if not exists public.allowed_users (email text primary key, name text, role text);
+alter table public.allowed_users enable row level security;
+drop policy if exists "self read" on public.allowed_users;
+create policy "self read" on public.allowed_users for select to authenticated
+  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+revoke all on public.allowed_users from anon;
+grant select on public.allowed_users to authenticated;
+create or replace function public.is_allowed() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.allowed_users where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')))
+$$;
+revoke all on function public.is_allowed() from public, anon;
+grant execute on function public.is_allowed() to authenticated
+"""
+
+
+def ensure_access(conn):
+    for stmt in [x for x in ACCESS_SQL.split(";\n") if x.strip()]:
+        conn.execute(text(stmt))
+
+
 def secure_read_only(conn, table: str):
+    """Read-only for approved, signed-in users. Nothing for anyone else."""
     conn.execute(text(f'alter table public."{table}" enable row level security'))
     conn.execute(text(f'drop policy if exists "public read" on public."{table}"'))
-    conn.execute(text(f'create policy "public read" on public."{table}" for select to anon, authenticated using (true)'))
-    conn.execute(text(f'grant select on public."{table}" to anon, authenticated'))
+    conn.execute(text(f'drop policy if exists "approved read" on public."{table}"'))
+    conn.execute(text(f'create policy "approved read" on public."{table}" for select to authenticated using (public.is_allowed())'))
+    conn.execute(text(f'revoke all on public."{table}" from anon'))
+    conn.execute(text(f'grant select on public."{table}" to authenticated'))
 
 
 def ensure_load_log(engine):
     with engine.begin() as conn:
+        ensure_access(conn)
         conn.execute(text(
             """
             create table if not exists public.load_log (

@@ -1,59 +1,59 @@
-# Ledgerline tool
+# Monday Digest for Ledgerline (OPS-1)
 
-Starter kit for the AI Operator challenge. Data loads from CSV into Supabase; a static page on Vercel reads it.
+The weekly company metrics digest, built automatically from source records every Monday morning, explained, checked, and approved by the COO before it goes out.
 
-## Folder layout
+**Live tool:** https://ledgerline-challenge-joanna-web.vercel.app
+
+## What it does
+
+| Today | With Monday Digest |
+|---|---|
+| The COO asks each function head for numbers | Numbers are rebuilt from the records themselves: contracts, invoices, payments, leads, deals, tickets |
+| Numbers are a week old when they arrive | A scheduled job runs at 6am Monday with data through Sunday |
+| A short comment says what changed | Every number shows what moved it: named accounts, invoices, channels, tickets |
+| Nobody checks the numbers tie | A numbers-check panel ties every week back to the ARR file, the QuickBooks aging report and the monthly support report |
+
+Seven numbers each week: ARR and its movements, customers won and lost, cash collected, overdue invoices, leads and time to first reply, new business pipeline, and support.
+
+## What is AI and what is not
+
+| Step | Who | Why |
+|---|---|---|
+| Every number, driver and flag | Code | Numbers must tie to the books. No AI touches a figure |
+| Ticket topics | Code (keyword rules) | The support policy bars sending ticket text to a new vendor without a data processing agreement |
+| The written summary | Claude | Turns 40 facts into 5 lines a busy leader reads. Gets only computed facts, never ticket text |
+| Checking the summary | Code | Any number in the summary that is not in the facts is marked in red |
+| Approving and sending | The COO | Nothing goes out unreviewed. Right/Wrong marks on each line are saved |
+
+## Where it gets things wrong (known limits)
+
+- Receipt matching guessed 78 of 79 receipts right in the replay; one went to the wrong invoice of the same customer.
+- Lead reply time for the latest week looks better than it is, because the slowest leads have not been answered yet. The digest flags this.
+- 95 tickets show a reply logged before the ticket was created. They are counted as on time, as the Zendesk report does.
+- Response target uses working hours of 8am to 6pm Central from the SLA policy; it lands within 1.5 points of the monthly support report.
+- Written-off invoices are left out of overdue entirely, because the write-off date is not recorded.
+
+## Run it
+
+```bash
+cd ~/ledgerline
+source .venv/bin/activate
+python scripts/load_csvs.py          # load the data room CSVs in data/ into Supabase
+python scripts/build_digests.py      # work out every week's numbers and checks
+python scripts/write_summaries.py    # draft summaries with Claude for weeks that have none
+```
+
+Setup from scratch: copy `.env.example` to `.env`, add the Supabase session pooler connection string and an Anthropic API key, then `pip install -r requirements.txt`. Put the Supabase URL and publishable key in `web/config.js`.
+
+The GitHub Action in `.github/workflows/monday-digest.yml` runs the last two steps every Monday. It needs repository secrets `DATABASE_URL` and `ANTHROPIC_API_KEY`.
+
+## Files
 
 | Path | What it is |
 |---|---|
-| `data/` | Put the data room CSVs here (subfolders are fine) |
-| `scripts/load_csvs.py` | Loads every CSV in `data/` into Supabase, one table per file, read-only to the web page |
-| `scripts/test_ai.py` | Checks your Anthropic key works |
-| `web/` | The page Vercel serves. `config.js` holds the Supabase URL and publishable key |
-| `.env` | Your secrets (database connection string, AI key). Never committed |
-
-## Setup (run once, the night before)
-
-1. Make the project folder from the starter kit and install the Python packages:
-
-```bash
-cd ~/Downloads
-unzip -o ledgerline-starter_v1.zip -d ~/
-cd ~/ledgerline
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-open -e .env
-```
-
-2. In Supabase, create a project, click **Connect** at the top, choose **Session pooler**, copy the URI into `DATABASE_URL` in `.env`, and put in your database password. Add your Anthropic key to `ANTHROPIC_API_KEY`. Save.
-
-3. Test the database and AI key:
-
-```bash
-cd ~/ledgerline
-source .venv/bin/activate
-python scripts/load_csvs.py
-python scripts/test_ai.py
-```
-
-4. Fill in `web/config.js` with the **Project URL** and **Publishable key** from Supabase (**Project Settings** > **API Keys** and **Data API**).
-
-5. Push to GitHub and deploy on Vercel (root directory `web`, framework preset **Other**).
-
-## On the day
-
-```bash
-cd ~/ledgerline
-source .venv/bin/activate
-rm data/sample_test.csv
-python scripts/load_csvs.py --drop sample_test
-python scripts/load_csvs.py
-```
-
-Check the printed row counts against the data room list (for example tickets 1,041).
-
-## Running it
-
-Replace this section before handing in: what the tool does, how to open it, and how to rerun the AI step.
+| `scripts/digest_engine.py` | All the number work: weekly figures, drivers, flags, numbers checks |
+| `scripts/build_digests.py` | Runs the engine on Supabase data and saves each week |
+| `scripts/write_summaries.py` | Drafts the summary with Claude and checks its numbers |
+| `scripts/load_csvs.py` | Loads CSVs into Supabase, read-only to the web page |
+| `web/` | The review page on Vercel |
+| `data/` | The Ledgerline data room (fictional) |

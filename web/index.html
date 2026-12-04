@@ -1,49 +1,307 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ledgerline tool</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: Roboto, system-ui, sans-serif; margin: 40px; color: #1d2433; background: #fafafa; }
-    h1 { font-size: 24px; margin: 0 0 4px; }
-    .sub { color: #5b6475; margin: 0 0 24px; }
-    table { border-collapse: collapse; background: #fff; min-width: 520px; }
-    th, td { text-align: left; padding: 8px 14px; border-bottom: 1px solid #e4e7ec; font-size: 14px; }
-    th { background: #f2f4f7; font-weight: 500; }
-    td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .err { background: #fdecec; color: #8a1c1c; padding: 12px 16px; border-radius: 6px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monday Digest · Ledgerline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1d2433; --muted:#5b6475; --line:#e4e7ec; --bg:#f6f7f9; --card:#fff;
+          --good:#1f7a4d; --bad:#b42318; --warn:#b54708; --accent:#2f5bd3; --chip:#eef2fb; }
+  * { box-sizing: border-box; }
+  body { font-family: Roboto, system-ui, sans-serif; margin: 0; color: var(--ink); background: var(--bg); font-size: 14px; }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 20px; margin: 0; }
+  header .sub { color: var(--muted); }
+  select, button, textarea, input { font: inherit; }
+  select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .pill.draft { background: #fff4e5; color: var(--warn); }
+  .pill.approved { background: #e7f6ee; color: var(--good); }
+  main { max-width: 1280px; margin: 0 auto; padding: 22px 28px 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .summary h2 { font-size: 18px; margin: 0 0 6px; }
+  .summary .headline { font-size: 17px; line-height: 1.45; margin: 4px 0 14px; }
+  .summary h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 6px; }
+  .summary ul { margin: 0; padding-left: 0; list-style: none; }
+  .summary li { padding: 7px 0; border-bottom: 1px solid #f0f1f4; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+  .summary li span.t { flex: 1; line-height: 1.45; }
+  .tag { font-size: 11px; background: var(--chip); color: var(--accent); padding: 2px 7px; border-radius: 4px; margin-right: 6px; text-transform: uppercase; }
+  .chk { color: var(--bad); font-size: 12px; font-weight: 500; margin-left: 6px; white-space: nowrap; }
+  .fb button { border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 2px 7px; cursor: pointer; font-size: 12px; color: var(--muted); }
+  .fb button.on.right { background: #e7f6ee; color: var(--good); border-color: #b7e2c8; }
+  .fb button.on.wrong { background: #fdecec; color: var(--bad); border-color: #f5c2c0; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+  .btn { border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; min-height: 220px; border: 1px solid var(--line); border-radius: 6px; padding: 10px; line-height: 1.45; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; margin-top: 18px; }
+  .metric .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .metric h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+  .metric .val { font-size: 26px; font-weight: 700; margin: 6px 0 2px; }
+  .metric .cmp { color: var(--muted); font-size: 13px; }
+  .up.good, .down.good { color: var(--good); } .up.bad, .down.bad { color: var(--bad); }
+  .chart { height: 150px; margin: 10px 0 6px; }
+  .why { margin-top: 8px; border-top: 1px solid #f0f1f4; padding-top: 8px; }
+  .why b { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .why ul { margin: 6px 0 0; padding-left: 18px; } .why li { margin: 3px 0; line-height: 1.4; }
+  .flags li { color: var(--ink); }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f2f4f7; font-weight: 500; font-size: 13px; }
+  .ok { color: var(--good); font-weight: 700; } .warn { color: var(--warn); font-weight: 700; } .fail { color: var(--bad); font-weight: 700; }
+  .section-title { font-size: 16px; margin: 30px 0 10px; }
+  .muted { color: var(--muted); }
+  .note { background: #fff8e6; border: 1px solid #f3dfae; padding: 10px 12px; border-radius: 6px; margin-top: 12px; }
+  .how { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .how h4 { margin: 0 0 6px; }
+  .err { background: #fdecec; color: #8a1c1c; padding: 12px 16px; border-radius: 6px; }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 6px; display: none; }
+</style>
 </head>
 <body>
-  <h1>Ledgerline tool</h1>
-  <p class="sub">Starter page. If you can see the table below, Vercel can read from Supabase.</p>
-  <div id="out">Loading...</div>
+<header>
+  <div>
+    <h1>Monday Digest</h1>
+    <div class="sub">Ledgerline leadership metrics · drafted automatically, approved by the COO</div>
+  </div>
+  <div style="flex:1"></div>
+  <label class="muted">Week of <select id="week"></select></label>
+  <span id="status" class="pill draft">Draft</span>
+</header>
+<main id="app"><p>Loading...</p></main>
+<div class="toast" id="toast"></div>
 
-  <script src="config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    const out = document.getElementById('out');
-    async function run() {
-      if (!window.APP_CONFIG || !APP_CONFIG.SUPABASE_URL || APP_CONFIG.SUPABASE_URL.includes('YOUR-')) {
-        out.innerHTML = '<div class="err">Fill in web/config.js with your Supabase project URL and publishable key.</div>';
-        return;
-      }
-      const db = supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
-      const { data, error } = await db.from('load_log').select('*').order('table_name');
-      if (error) {
-        out.innerHTML = '<div class="err">Could not read from Supabase: ' + error.message + '</div>';
-        return;
-      }
-      if (!data.length) { out.textContent = 'Connected, but no tables loaded yet.'; return; }
-      const rows = data.map(r =>
-        `<tr><td>${r.table_name}</td><td class="num">${Number(r.row_count).toLocaleString()}</td>` +
-        `<td>${new Date(r.loaded_at).toLocaleString()}</td></tr>`).join('');
-      out.innerHTML = `<table><thead><tr><th>Table</th><th>Rows</th><th>Loaded</th></tr></thead><tbody>${rows}</tbody></table>`;
-    }
-    run();
-  </script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script>
+const app = document.getElementById('app');
+const weekSel = document.getElementById('week');
+const statusPill = document.getElementById('status');
+let db, digests = [], checks = [], current = null, charts = [];
+Chart.register(ChartDataLabels);
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const usd = v => v == null ? 'n/a' : (v < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString();
+const short = v => { if (v == null) return ''; const a = Math.abs(v), s = v < 0 ? '-' : '';
+  return a >= 1e6 ? s + (a/1e6).toFixed(2) + 'M' : a >= 1e3 ? s + Math.round(a/1e3) + 'k' : (Math.round(v*10)/10).toString(); };
+const n1 = v => v == null ? 'n/a' : (Math.round(v*10)/10).toLocaleString();
+const n0 = v => v == null ? 'n/a' : Math.round(v).toLocaleString();
+const day = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2200); }
+
+function cmp(now, before, goodDir, fmt, label) {
+  if (now == null || before == null) return `<span class="cmp">${label}: n/a</span>`;
+  const d = now - before; if (Math.abs(d) < 1e-9) return `<span class="cmp">same as ${label}</span>`;
+  const dir = d > 0 ? 'up' : 'down'; const good = (goodDir === dir) ? 'good' : 'bad';
+  return `<span class="cmp ${dir} ${good}">${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))} vs ${label}</span>`;
+}
+
+function lineChart(id, series, fmt, color) {
+  const el = document.getElementById(id); if (!el) return;
+  charts.push(new Chart(el, {
+    type: 'line',
+    data: { labels: series.map(p => day(p.week)), datasets: [{ data: series.map(p => p.value), borderColor: color || '#2f5bd3',
+      backgroundColor: color || '#2f5bd3', tension: .25, pointRadius: 3, spanGaps: true }] },
+    options: { maintainAspectRatio: false, layout: { padding: { top: 18, right: 14, left: 6 } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw) } },
+        datalabels: { align: 'top', anchor: 'end', font: { size: 10 }, color: '#5b6475', formatter: v => fmt(v) } },
+      scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
+                y: { display: false, grace: '15%' } } }
+  }));
+}
+
+function barChart(id, labels, values, fmt) {
+  const el = document.getElementById(id); if (!el) return;
+  charts.push(new Chart(el, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: values, backgroundColor: values.map(v => v < 0 ? '#e5484d' : '#2f9e6a') }] },
+    options: { maintainAspectRatio: false, layout: { padding: { top: 18 } },
+      plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: v => (v.dataset.data[v.dataIndex] < 0 ? 'bottom' : 'top'),
+        font: { size: 11, weight: '500' }, color: '#1d2433', formatter: v => fmt(v) } },
+      scales: { x: { grid: { display: false } }, y: { display: false, grace: '25%' } } }
+  }));
+}
+
+const list = (items) => items && items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0 0">None this week.</p>';
+const kv = obj => Object.entries(obj || {}).map(([k, v]) => `${k} ${v}`);
+
+function metricCards(w) {
+  const m = w.metrics, t = w.typical, s = w.series;
+  const prevArr = m.arr.prior;
+  const cards = [];
+  cards.push(`<div class="card metric"><div class="top"><h4>Annual recurring revenue</h4></div>
+    <div class="val">${usd(m.arr.value)}</div>${cmp(m.arr.value, prevArr, 'up', usd, 'last week')}
+    <div class="chart"><canvas id="c-arr-parts"></canvas></div>
+    <div class="why"><b>What moved it</b>${list(m.arr.drivers)}</div></div>`);
+  cards.push(`<div class="card metric"><div class="top"><h4>Customers</h4></div>
+    <div class="val">${n0(m.customers.value)}</div><span class="cmp">${m.customers.won} won · ${m.customers.lost} lost this week</span>
+    <div class="why"><b>Won</b>${list(m.customers.won_names)}</div>
+    <div class="why"><b>Lost</b>${list(m.customers.lost_detail.map(x => `${x.name} (${x.plan}, ${usd(x.arr)}), customer for ${x.months_as_customer} months. Reason given: ${x.reason || 'none recorded'}. Account manager: ${x.account_manager}`))}</div></div>`);
+  cards.push(`<div class="card metric"><div class="top"><h4>Cash collected</h4></div>
+    <div class="val">${usd(m.cash.value)}</div>${cmp(m.cash.value, t.cash, 'up', usd, 'typical week')}
+    <div class="chart"><canvas id="c-cash"></canvas></div>
+    <div class="why"><b>Worth knowing</b>${list([
+      `${m.cash.count} receipts this week: ${kv(Object.fromEntries(Object.entries(m.cash.by_method).map(([k, v]) => [k, usd(v)]))).join(', ') || 'none'}`,
+      `${m.cash.unapplied_count} receipts (${usd(m.cash.unapplied_amount)}) received but not yet matched to an invoice at week end`])}</div></div>`);
+  const od = m.overdue;
+  cards.push(`<div class="card metric"><div class="top"><h4>Overdue invoices</h4></div>
+    <div class="val">${usd(od.value)}</div>${cmp(od.value, od.prior, 'down', usd, 'last week')}
+    <div class="chart"><canvas id="c-overdue"></canvas></div>
+    <div class="why"><b>What moved it</b>${list([
+      `${od.newly_overdue_count} invoice${od.newly_overdue_count === 1 ? '' : 's'} became overdue (${usd(od.newly_overdue)})${od.newly_overdue_top.length ? ': ' + od.newly_overdue_top.join(', ') : ''}`,
+      `${od.cleared_count} overdue invoice${od.cleared_count === 1 ? ' was' : 's were'} paid (${usd(od.cleared)})`,
+      `${od.card_failed_count} are failed card payments (${usd(od.card_failed)}); ${usd(od.over_60_days)} is over 60 days late`])}</div>
+    <div class="why"><b>Probably already paid: don't chase</b>${list(od.likely_already_paid_receipts.map(r => `${r.payer} sent ${usd(r.amount)} on ${day(r.received)}, likely ${r.likely_invoice} (${r.likely_customer}); matched by ${r.how}`))}</div>
+    <div class="why"><b>Overdue with an open support ticket</b>${list(od.with_open_tickets.map(x => `${x.customer}: ${usd(x.overdue)} overdue, ${x.open_tickets} open ticket${x.open_tickets > 1 ? 's' : ''} (${x.ticket_subjects.map(s => '"' + s + '"').join(', ')})`))}</div></div>`);
+  const ld = m.leads;
+  cards.push(`<div class="card metric"><div class="top"><h4>Leads and time to first reply</h4></div>
+    <div class="val">${ld.value} leads</div>${cmp(ld.value, t.leads, 'up', n0, 'typical week')}
+    <div class="chart"><canvas id="c-leadreply"></canvas></div>
+    <p class="muted" style="margin:0">Chart: typical hours from lead to first reply, by week</p>
+    <div class="why"><b>Why replies take this long</b>${list([
+      `Typical reply this week: ${n1(ld.reply_hours_typical)} hours (typical week ${n1(t.lead_reply)} hours)`,
+      `${n0(ld.after_hours_share)}% arrived after 4pm or at a weekend; those waited ${n1(ld.after_hours_reply_typical)} hours vs ${n1(ld.daytime_reply_typical)} for daytime leads`,
+      `${ld.still_waiting} leads (${ld.still_waiting_demo} demo requests) had no reply by Monday morning`,
+      `Not real prospects: ${kv(ld.not_prospects).join(', ')}`])}</div></div>`);
+  const pl = m.pipeline;
+  cards.push(`<div class="card metric"><div class="top"><h4>New business pipeline</h4></div>
+    <div class="val">${usd(pl.value)}</div><span class="cmp">${pl.open_count} open deals · ${pl.created} created (${usd(pl.created_value)})</span>
+    <div class="chart"><canvas id="c-won"></canvas></div>
+    <p class="muted" style="margin:0">Chart: new business won by week</p>
+    <div class="why"><b>Won</b>${list(pl.won_names)}</div>
+    <div class="why"><b>Lost</b>${list(pl.lost ? [`${pl.lost} deals, ${usd(pl.lost_value)}. Reasons: ${kv(pl.loss_reasons).join(', ')}${Object.keys(pl.lost_to).length ? '. Lost to: ' + kv(pl.lost_to).join(', ') : ''}`] : [])}</div>
+    ${pl.slipped_count ? `<div class="why"><b>Past expected close, no update</b>${list(pl.slipped)}</div>` : ''}</div>`);
+  const sp = m.support;
+  cards.push(`<div class="card metric"><div class="top"><h4>Support</h4></div>
+    <div class="val">${sp.value} tickets</div>${cmp(sp.value, t.tickets, 'down', n0, 'typical week')}
+    <div class="chart"><canvas id="c-sla"></canvas></div>
+    <p class="muted" style="margin:0">Chart: % of tickets answered within the response target</p>
+    <div class="why"><b>What stands out</b>${list([
+      `${n0(sp.sla_met_pct)}% answered within target (typical week ${n0(t.sla)}%)`,
+      `Enterprise: ${sp.enterprise_missed} of ${sp.enterprise_tickets} tickets missed the 1-hour commitment`,
+      `Satisfaction ${sp.csat_pct == null ? 'n/a' : n0(sp.csat_pct) + '%'} from ${sp.csat_rated} ratings (floor 84%)`,
+      `By category: ${kv(sp.by_category).join(', ')}`,
+      ...(sp.topic_surges || []).map(g => `Unusual topic: ${g.topic}, ${g.this_week} tickets vs about ${g.typical} in a typical week`)])}</div>
+    ${sp.enterprise_missed_list.length ? `<div class="why"><b>Enterprise misses</b>${list(sp.enterprise_missed_list)}</div>` : ''}</div>`);
+  return cards.join('');
+}
+
+function summaryBlock(row) {
+  const w = row.payload, s = row.summary;
+  const flags = `<h3>Needs attention (computed)</h3><ul class="flags">${w.flags.map(f => `<li><span class="t">${esc(f)}</span></li>`).join('')}</ul>`;
+  if (!s) {
+    return `<div class="card summary"><h2>Week of ${day(w.week_start)}</h2>
+      <p class="muted">No AI draft for this week yet. The numbers and flags below are computed straight from the data.</p>${flags}</div>`;
+  }
+  const chk = arr => arr && arr.length ? `<span class="chk" title="This number is not in the computed facts">Check: ${arr.join(', ')}</span>` : '';
+  const fbBtns = (key) => `<span class="fb" data-key="${esc(key)}"><button class="right">Right</button> <button class="wrong">Wrong</button></span>`;
+  const items = (arr, checksArr, prefix, withTag) => (arr || []).map((x, i) => {
+    const txt = typeof x === 'string' ? x : x.text; const tag = withTag && x.metric ? `<span class="tag">${esc(x.metric)}</span>` : '';
+    return `<li><span class="t">${tag}${esc(txt)}${chk(checksArr && checksArr[i])}</span>${fbBtns(prefix + i)}</li>`; }).join('');
+  const approved = row.status === 'approved';
+  return `<div class="card summary">
+    <h2>Week of ${day(w.week_start)} ${w.partial_week ? '<span class="muted" style="font-size:13px">(partial week)</span>' : ''}</h2>
+    <div class="headline">${esc(s.headline)}${chk(s.checks && s.checks.headline)}</div>
+    ${s.unverified_count ? `<div class="note">${s.unverified_count} number(s) in this draft are not in the computed facts. They are marked in red: check or remove them before approving.</div>` : ''}
+    <h3>What changed and why</h3><ul>${items(s.changes, s.checks && s.checks.changes, 'change-', true)}</ul>
+    <h3>Needs attention</h3><ul>${items(s.needs_attention, s.checks && s.checks.needs_attention, 'attention-')}</ul>
+    ${(s.not_explained || []).length ? `<h3>Not explained by the data</h3><ul>${items(s.not_explained, s.checks && s.checks.not_explained, 'unexplained-')}</ul>` : ''}
+    <div id="editor" style="display:none;margin-top:14px"><textarea id="edit-text"></textarea>
+      <input id="note" placeholder="Note on what you changed (optional)" style="width:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:6px"></div>
+    <div class="actions">
+      <button class="btn" id="btn-edit">Edit text</button>
+      <button class="btn primary" id="btn-approve" ${approved ? 'disabled' : ''}>${approved ? 'Approved' : 'Approve'}</button>
+      <button class="btn" id="btn-copy">Copy for Slack</button>
+      <span class="muted">${approved && row.reviewed_at ? 'Approved ' + new Date(row.reviewed_at).toLocaleString() : 'Drafted by ' + esc(row.summary_model || 'AI') + '. Nothing is sent until approved.'}</span>
+    </div></div>`;
+}
+
+function summaryText(row) {
+  if (row.edited_summary) return row.edited_summary;
+  const s = row.summary, w = row.payload;
+  if (!s) return '';
+  return [`*Monday Digest, week of ${day(w.week_start)}*`, s.headline, '', '*What changed and why*',
+    ...s.changes.map(c => `• ${c.text}`), '', '*Needs attention*', ...s.needs_attention.map(x => `• ${x}`),
+    ...((s.not_explained || []).length ? ['', '*Not explained by the data*', ...s.not_explained.map(x => `• ${x}`)] : []),
+    '', `Full digest: ${location.origin}${location.pathname}?week=${w.week_start}`].join('\n');
+}
+
+function render(row) {
+  charts.forEach(c => c.destroy()); charts = [];
+  current = row; const w = row.payload;
+  statusPill.textContent = row.status === 'approved' ? 'Approved' : 'Draft';
+  statusPill.className = 'pill ' + (row.status === 'approved' ? 'approved' : 'draft');
+  const checkRows = checks.map(c => `<tr><td class="${c.level}">${c.level === 'ok' ? '✓' : c.level === 'warn' ? '!' : '✗'}</td>
+    <td>${esc(c.check_name)}</td><td>${esc(c.period)}</td><td>${esc(c.source_value)}</td><td>${esc(c.digest_value)}</td><td class="muted">${esc(c.note)}</td></tr>`).join('');
+  app.innerHTML = summaryBlock(row) + `<div class="grid">${metricCards(w)}</div>
+    <h2 class="section-title">Numbers check</h2>
+    <div class="card"><p class="muted" style="margin-top:0">Every digest number is rebuilt from source records, then checked against the reports Ledgerline already trusts.</p>
+      <table><thead><tr><th></th><th>Check</th><th>Period</th><th>Source report</th><th>Digest</th><th>Note</th></tr></thead><tbody>${checkRows}</tbody></table></div>
+    <h2 class="section-title">How this works</h2>
+    <div class="how">
+      <div class="card"><h4>Code works out the numbers</h4><p class="muted">Every figure, driver and flag comes from the source records: contracts, invoices, payments, leads, deals and tickets. No AI is involved in any number.</p></div>
+      <div class="card"><h4>AI drafts the words</h4><p class="muted">Claude writes the summary from the computed facts only. Any number it writes that is not in the facts is marked in red. Ticket text never goes to the AI: the support policy requires a data processing agreement first.</p></div>
+      <div class="card"><h4>The COO decides</h4><p class="muted">Nothing is sent until the COO approves. Right and Wrong marks on each line are saved so explanations can be tuned. Actions stay with the leadership team.</p></div>
+    </div>`;
+  const s = w.series;
+  barChart('c-arr-parts', w.metrics.arr.parts.map(p => p[0]), w.metrics.arr.parts.map(p => p[1]), short);
+  lineChart('c-cash', s.cash, short);
+  lineChart('c-overdue', s.overdue, short, '#b42318');
+  lineChart('c-leadreply', s.lead_reply, v => v == null ? '' : n1(v) + 'h', '#b54708');
+  lineChart('c-won', s.won_value, short, '#1f7a4d');
+  lineChart('c-sla', s.sla, v => v == null ? '' : Math.round(v) + '%', '#6941c6');
+  wireActions(row);
+}
+
+function wireActions(row) {
+  document.querySelectorAll('.fb').forEach(span => {
+    span.querySelectorAll('button').forEach(b => b.onclick = async () => {
+      const verdict = b.classList.contains('right') ? 'right' : 'wrong';
+      let note = null; if (verdict === 'wrong') note = prompt('What is wrong with this line? (optional)');
+      const { error } = await db.from('digest_feedback').insert({ week_start: row.week_start, item: span.dataset.key, verdict, note });
+      if (error) return toast('Could not save: ' + error.message);
+      span.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); toast('Feedback saved');
+    });
+  });
+  const edit = document.getElementById('btn-edit'); if (!edit) return;
+  edit.onclick = () => { const ed = document.getElementById('editor'); ed.style.display = 'block';
+    document.getElementById('edit-text').value = summaryText(row); edit.style.display = 'none'; };
+  document.getElementById('btn-copy').onclick = async () => {
+    const box = document.getElementById('edit-text'); const txt = box && box.offsetParent ? box.value : summaryText(row);
+    await navigator.clipboard.writeText(txt); toast('Copied. Paste into Slack');
+  };
+  document.getElementById('btn-approve').onclick = async () => {
+    if (row.summary && row.summary.unverified_count && !confirm('Some numbers are marked to check. Approve anyway?')) return;
+    const box = document.getElementById('edit-text'); const edited = box && box.offsetParent ? box.value : null;
+    const note = document.getElementById('note') ? document.getElementById('note').value || null : null;
+    const patch = { status: 'approved', reviewed_at: new Date().toISOString(), edited_summary: edited, reviewer_note: note };
+    const { error } = await db.from('digests').update(patch).eq('week_start', row.week_start);
+    if (error) return toast('Could not approve: ' + error.message);
+    Object.assign(row, patch); render(row); toast('Approved');
+  };
+}
+
+async function start() {
+  if (!window.APP_CONFIG || APP_CONFIG.SUPABASE_URL.includes('YOUR-')) {
+    app.innerHTML = '<div class="err">Fill in web/config.js with your Supabase project URL and publishable key.</div>'; return; }
+  db = supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
+  const [d, c] = await Promise.all([
+    db.from('digests').select('*').order('week_start', { ascending: false }),
+    db.from('numbers_checks').select('*').order('id')]);
+  if (d.error) { app.innerHTML = `<div class="err">Could not read digests: ${esc(d.error.message)}. Run scripts/build_digests.py first.</div>`; return; }
+  digests = d.data; checks = c.data || [];
+  if (!digests.length) { app.innerHTML = '<div class="err">No digests yet. Run scripts/build_digests.py.</div>'; return; }
+  weekSel.innerHTML = digests.map(r => `<option value="${r.week_start}">${day(r.week_start)}${r.status === 'approved' ? ' ✓' : ''}</option>`).join('');
+  const want = new URLSearchParams(location.search).get('week');
+  const row = digests.find(r => r.week_start === want) || digests[0];
+  weekSel.value = row.week_start; render(row);
+  weekSel.onchange = () => { const r = digests.find(x => x.week_start === weekSel.value); history.replaceState(null, '', '?week=' + r.week_start); render(r); };
+}
+start();
+</script>
 </body>
 </html>

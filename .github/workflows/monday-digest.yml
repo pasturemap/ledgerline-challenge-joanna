@@ -1,0 +1,28 @@
+name: Monday digest
+
+on:
+  schedule:
+    - cron: "0 11 * * 1"   # Mondays 11:00 UTC: 6am Central in winter, 5am in summer
+  workflow_dispatch:        # lets you run it by hand from the Actions tab
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      # In production a step here would pull fresh exports from HubSpot, Zendesk and QuickBooks.
+      # For the challenge the data room CSVs are already loaded into Supabase.
+      - name: Work out the numbers
+        run: python scripts/build_digests.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Draft summaries for weeks that have none
+        run: python scripts/write_summaries.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUMMARY_MODEL: claude-sonnet-5-5

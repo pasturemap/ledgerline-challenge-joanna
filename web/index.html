@@ -3,84 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monday Digest · Ledgerline</title>
+<title>Ledgerline · Monday Digest</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23304659'/%3E%3Crect x='7' y='9' width='18' height='3' rx='1.5' fill='%23F8F7F2'/%3E%3Crect x='7' y='15' width='13' height='3' rx='1.5' fill='%23F8F7F2'/%3E%3Crect x='7' y='21' width='8' height='3' rx='1.5' fill='%23F8F7F2'/%3E%3Ccircle cx='23' cy='22.5' r='3' fill='%23F54D46'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1d2433; --muted:#5b6475; --line:#e4e7ec; --bg:#f6f7f9; --card:#fff;
-          --good:#1f7a4d; --bad:#b42318; --warn:#b54708; --accent:#2f5bd3; --chip:#eef2fb; }
+  :root {
+    --navy:#304659; --navy-2:#3b5266; --slate:#5D7489; --coral:#F54D46;
+    --cream:#F8F7F2; --ink:#2B2B2B; --muted:#6B7480; --line:#E6E3DA; --card:#FFFFFF;
+    --good:#304659; --bad:#E0413A; --warn:#B7791F; --chip:#EEF1F4;
+  }
   * { box-sizing: border-box; }
-  body { font-family: Roboto, system-ui, sans-serif; margin: 0; color: var(--ink); background: var(--bg); font-size: 14px; }
-  header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
-  header h1 { font-size: 20px; margin: 0; }
-  header .sub { color: var(--muted); }
-  select, button, textarea, input { font: inherit; }
-  select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-  .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }
-  .pill.draft { background: #fff4e5; color: var(--warn); }
-  .pill.approved { background: #e7f6ee; color: var(--good); }
-  main { max-width: 1280px; margin: 0 auto; padding: 22px 28px 60px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
-  .summary h2 { font-size: 18px; margin: 0 0 6px; }
-  .summary .headline { font-size: 17px; line-height: 1.45; margin: 4px 0 14px; }
-  .summary h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 6px; }
-  .summary ul { margin: 0; padding-left: 0; list-style: none; }
-  .summary li { padding: 7px 0; border-bottom: 1px solid #f0f1f4; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
-  .summary li span.t { flex: 1; line-height: 1.45; }
-  .tag { font-size: 11px; background: var(--chip); color: var(--accent); padding: 2px 7px; border-radius: 4px; margin-right: 6px; text-transform: uppercase; }
-  .chk { color: var(--bad); font-size: 12px; font-weight: 500; margin-left: 6px; white-space: nowrap; }
-  .fb button { border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 2px 7px; cursor: pointer; font-size: 12px; color: var(--muted); }
-  .fb button.on.right { background: #e7f6ee; color: var(--good); border-color: #b7e2c8; }
-  .fb button.on.wrong { background: #fdecec; color: var(--bad); border-color: #f5c2c0; }
-  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
-  .btn { border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
-  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: Roboto, system-ui, sans-serif; color: var(--ink); background: var(--cream); font-size: 14px; }
+  a { color: inherit; }
+  .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+  aside { background: var(--navy); color: #fff; padding: 22px 14px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; }
+  .brand .word { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand .word b { color: var(--coral); font-weight: 600; }
+  .brand .sub { font-size: 11px; color: #b8c4cf; letter-spacing: .06em; text-transform: uppercase; margin-top: 2px; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; text-decoration: none; color: #d8e0e7; font-weight: 500; margin-bottom: 2px; }
+  nav a svg { width: 18px; height: 18px; flex: none; opacity: .85; }
+  nav a:hover { background: var(--navy-2); color: #fff; }
+  nav a.on { background: var(--cream); color: var(--navy); }
+  nav .sep { height: 1px; background: #46607a; margin: 12px 6px; }
+  .side-foot { margin-top: auto; font-size: 12px; color: #b8c4cf; padding: 10px 8px 0; line-height: 1.5; }
+  .side-foot .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); margin-right: 6px; }
+  main { min-width: 0; }
+  .top { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 28px; position: sticky; top: 0; z-index: 5; }
+  .top-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .top h1 { font-size: 22px; font-weight: 600; color: var(--navy); margin: 0; letter-spacing: -0.01em; }
+  .spacer { flex: 1; }
+  .weeknav { display: flex; align-items: center; gap: 6px; }
+  .weeknav button { border: 1px solid var(--line); background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; color: var(--navy); font-size: 16px; }
+  select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); height: 32px; }
+  .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.draft { background: #FDECEB; color: var(--coral); } .pill.approved { background: #E6EBF0; color: var(--navy); }
+  .pill.none { background: var(--chip); color: var(--muted); }
+  .fresh { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .fresh b { color: var(--navy); font-weight: 600; }
+  .fresh .live::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--coral); margin-right: 6px; vertical-align: 1px; }
+  .content { padding: 22px 28px 60px; max-width: 1400px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--navy); text-transform: uppercase; letter-spacing: .05em; }
+  .card h3 .hint { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .grid { display: grid; gap: 14px; }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mt { margin-top: 14px; } .mt2, .card h3.mt2 { margin-top: 22px; }
+  @media (max-width: 1100px) { .g4, .g5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: 1fr; } }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 8px; cursor: pointer; transition: box-shadow .15s; position: relative; overflow: hidden; }
+  .tile:hover { box-shadow: 0 2px 10px rgba(48,70,89,.10); }
+  .tile .lbl { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .tile .num { font-size: 26px; font-weight: 700; color: var(--navy); margin: 4px 0 2px; letter-spacing: -0.01em; }
+  .tile .sub { font-size: 12px; color: var(--muted); min-height: 16px; }
+  .tile .spark { height: 46px; margin-top: 4px; }
+  .delta { font-size: 12px; font-weight: 600; }
+  .delta.good { color: var(--good); } .delta.bad { color: var(--bad); } .delta.flat { color: var(--muted); }
+  .tile .goalbar { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .goal { padding: 4px 0; }
+  .goal .gtop { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
+  .goal .gtop b { color: var(--navy); }
+  .bar { height: 8px; background: #EEECE5; border-radius: 6px; margin: 7px 0 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 6px; background: var(--coral); }
+  .bar i.met { background: var(--navy); }
+  .goal .gnote { font-size: 12px; color: var(--muted); }
+  .rows { margin: 0; padding: 0; list-style: none; }
+  .rows li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid #F0EEE7; }
+  .rows li:last-child { border-bottom: 0; }
+  .rows .txt { flex: 1; line-height: 1.4; }
+  .area { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; color: #fff; background: var(--navy); }
+  .who { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--slate); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+  .chk { color: var(--bad); font-size: 12px; font-weight: 600; margin-left: 6px; }
+  .count { background: var(--coral); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11px; margin-left: 6px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #F0EEE7; vertical-align: top; font-size: 13px; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  .status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .status.ok { background: #E6EBF0; color: var(--navy); } .status.warn { background: #FDF2E1; color: var(--warn); } .status.bad { background: #FDECEB; color: var(--bad); }
+  .chart { height: 240px; } .chart.tall { height: 320px; }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .seg button { border: 0; background: transparent; padding: 6px 12px; font: inherit; cursor: pointer; color: var(--ink); }
+  .seg button.on { background: var(--navy); color: #fff; }
+  .muted { color: var(--muted); } .small { font-size: 12px; }
+  .btn { border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 500; color: var(--navy); text-decoration: none; display: inline-block; }
+  .btn.primary { background: var(--coral); border-color: var(--coral); color: #fff; }
   .btn:disabled { opacity: .5; cursor: default; }
-  textarea { width: 100%; min-height: 220px; border: 1px solid var(--line); border-radius: 6px; padding: 10px; line-height: 1.45; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; margin-top: 18px; }
-  .metric .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .metric h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
-  .metric .val { font-size: 26px; font-weight: 700; margin: 6px 0 2px; }
-  .metric .cmp { color: var(--muted); font-size: 13px; }
-  .up.good, .down.good { color: var(--good); } .up.bad, .down.bad { color: var(--bad); }
-  .chart { height: 150px; margin: 10px 0 6px; }
-  .why { margin-top: 8px; border-top: 1px solid #f0f1f4; padding-top: 8px; }
-  .why b { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  .why ul { margin: 6px 0 0; padding-left: 18px; } .why li { margin: 3px 0; line-height: 1.4; }
-  .flags li { color: var(--ink); }
-  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { background: #f2f4f7; font-weight: 500; font-size: 13px; }
-  .ok { color: var(--good); font-weight: 700; } .warn { color: var(--warn); font-weight: 700; } .fail { color: var(--bad); font-weight: 700; }
-  .section-title { font-size: 16px; margin: 30px 0 10px; }
-  .muted { color: var(--muted); }
-  .note { background: #fff8e6; border: 1px solid #f3dfae; padding: 10px 12px; border-radius: 6px; margin-top: 12px; }
-  .how { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-  .how h4 { margin: 0 0 6px; }
-  .err { background: #fdecec; color: #8a1c1c; padding: 12px 16px; border-radius: 6px; }
-  .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
-  .goal { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 8px; padding: 12px 14px; }
-  .goal.met { border-left-color: var(--good); } .goal.notmet { border-left-color: var(--bad); }
-  .goal .gl { font-size: 12px; color: var(--muted); } .goal .gc { font-size: 22px; font-weight: 700; margin: 4px 0; }
-  .goal .gg { font-size: 12px; } .goal .gs { font-size: 12px; font-weight: 500; }
-  .goal.met .gs { color: var(--good); } .goal.notmet .gs { color: var(--bad); }
-  .owner { font-size: 11px; color: var(--muted); white-space: nowrap; margin-left: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
-  .fresh { font-size: 12px; color: var(--muted); margin-top: 12px; }
-  .range { display: flex; gap: 8px; align-items: center; margin-top: 18px; }
-  .btn.rng { padding: 5px 12px; font-size: 13px; } .btn.rng.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 6px; display: none; }
+  .fb { white-space: nowrap; }
+  .fb button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px; color: var(--muted); }
+  .fb button.on.right { background: #E6EBF0; color: var(--navy); } .fb button.on.wrong { background: #FDECEB; color: var(--bad); }
+  textarea, input[type=text] { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  textarea { width: 100%; min-height: 220px; line-height: 1.45; }
+  .headline { font-size: 18px; font-weight: 500; color: var(--navy); line-height: 1.4; margin: 0 0 6px; }
+  .note { background: #FFF6EC; border: 1px solid #F6DDBF; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+  .flow { display: flex; align-items: stretch; flex-wrap: wrap; row-gap: 8px; }
+  .flow .step { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 140px; flex: 1; }
+  .flow .step b { display: block; color: var(--navy); margin-bottom: 4px; }
+  .flow .step span { font-size: 12px; color: var(--muted); }
+  .flow .step.ai { border-color: var(--coral); border-width: 2px; } .flow .step.person { border-color: var(--navy); border-width: 2px; }
+  .flow .arrow { display: grid; place-items: center; width: 26px; color: var(--muted); font-size: 18px; }
+  .sys { font-weight: 600; color: var(--navy); }
+  .err { background: #FDECEB; color: #8a1c1c; padding: 12px 16px; border-radius: 8px; }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 8px; display: none; z-index: 20; }
+  .empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Monday Digest</h1>
-    <div class="sub">Ledgerline leadership metrics · drafted automatically, approved by the COO</div>
-  </div>
-  <div style="flex:1"></div>
-  <label class="muted">Week of <select id="week"></select></label>
-  <span id="status" class="pill draft">Draft</span>
-</header>
-<main id="app"><p>Loading...</p></main>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F8F7F2"/><rect x="7" y="9" width="18" height="3" rx="1.5" fill="#304659"/><rect x="7" y="15" width="13" height="3" rx="1.5" fill="#304659"/><rect x="7" y="21" width="8" height="3" rx="1.5" fill="#304659"/><circle cx="23" cy="22.5" r="3" fill="#F54D46"/></svg>
+      <div><div class="word">ledger<b>line</b></div><div class="sub">Monday Digest</div></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot" id="sidefoot"></div>
+  </aside>
+  <main>
+    <div class="top">
+      <div class="top-row">
+        <h1 id="title">Overview</h1>
+        <div class="spacer"></div>
+        <div class="weeknav">
+          <button id="prev" title="Previous week">‹</button>
+          <select id="week"></select>
+          <button id="next" title="Next week">›</button>
+        </div>
+        <span id="status" class="pill none">Draft</span>
+      </div>
+      <div class="fresh" id="fresh"></div>
+    </div>
+    <div class="content" id="app"><p class="muted">Loading...</p></div>
+  </main>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
@@ -88,289 +146,561 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <script>
-const app = document.getElementById('app');
-const weekSel = document.getElementById('week');
-const statusPill = document.getElementById('status');
-let db, digests = [], checks = [], numbers = [], current = null, charts = [], range = 12;
 Chart.register(ChartDataLabels);
+Chart.defaults.font.family = 'Roboto, system-ui, sans-serif';
+Chart.defaults.color = '#6B7480';
 
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Scaleworks palette: slate navy, coral, cream, with lighter slate tints. No greens.
+const C = { navy: '#304659', coral: '#F54D46', teal: '#5D7489', mint: '#8FA3B5', amber: '#F28C87', grey: '#B7BEC6', purple: '#3E5A73', lilac: '#C3CDD6' };
+const $ = id => document.getElementById(id);
+const app = $('app'), weekSel = $('week');
+let db, weekList = [], numbers = [], checks = [], sources = [], runs = [], current = null, charts = [];
+let route = 'overview', range = 12;
+let hist = { metric: 'overdue', grain: 'month', from: '2023-01', to: '2026-10' };
+
+// ---------- formatting ----------
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const usd = v => v == null ? 'n/a' : (v < 0 ? '-$' : '$') + Math.abs(Math.round(v)).toLocaleString();
 const short = v => { if (v == null) return ''; const a = Math.abs(v), s = v < 0 ? '-' : '';
-  return a >= 1e6 ? s + (a/1e6).toFixed(2) + 'M' : a >= 1e3 ? s + Math.round(a/1e3) + 'k' : (Math.round(v*10)/10).toString(); };
-const n1 = v => v == null ? 'n/a' : (Math.round(v*10)/10).toLocaleString();
+  return a >= 1e6 ? s + '$' + (a / 1e6).toFixed(2) + 'M' : a >= 1e3 ? s + '$' + Math.round(a / 1e3) + 'k' : s + '$' + Math.round(a); };
+const pct = v => v == null ? 'n/a' : (Math.round(v * 10) / 10).toLocaleString() + '%';
+const pct0 = v => v == null ? 'n/a' : Math.round(v) + '%';
 const n0 = v => v == null ? 'n/a' : Math.round(v).toLocaleString();
-const day = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
-function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2200); }
+const n1 = v => v == null ? 'n/a' : (Math.round(v * 10) / 10).toLocaleString();
+const day = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const dayY = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const initials = n => (n || '').split(',')[0].split(' ').map(x => x[0]).join('').slice(0, 2);
+const dict = pairs => Object.fromEntries(pairs);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2200); }
 
-function cmp(now, before, goodDir, fmt, label) {
-  if (now == null || before == null) return `<span class="cmp">${label}: n/a</span>`;
-  const d = now - before; if (Math.abs(d) < 1e-9) return `<span class="cmp">same as ${label}</span>`;
-  const dir = d > 0 ? 'up' : 'down'; const good = (goodDir === dir) ? 'good' : 'bad';
-  return `<span class="cmp ${dir} ${good}">${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))} vs ${label}</span>`;
+// ---------- metric catalogue ----------
+const METRICS = {
+  arr:            { label: 'Annual recurring revenue', fmt: short, full: usd, agg: 'last', good: 'up' },
+  nrr:            { label: 'Net revenue retention (12 months)', fmt: pct, full: pct, agg: 'last', good: 'up', goal: 100 },
+  customers:      { label: 'Customers', fmt: n0, full: n0, agg: 'last', good: 'up' },
+  customers_won:  { label: 'Customers won', fmt: n0, full: n0, agg: 'sum', good: 'up' },
+  customers_lost: { label: 'Customers lost', fmt: n0, full: n0, agg: 'sum', good: 'down' },
+  new_arr:        { label: 'New ARR', fmt: short, full: usd, agg: 'sum', good: 'up' },
+  expansion_arr:  { label: 'Expansion ARR', fmt: short, full: usd, agg: 'sum', good: 'up' },
+  lost_arr:       { label: 'Lost ARR', fmt: short, full: usd, agg: 'sum', good: 'up' },
+  cash:           { label: 'Cash collected', fmt: short, full: usd, agg: 'sum', good: 'up' },
+  overdue:        { label: 'Overdue invoices', fmt: short, full: usd, agg: 'last', good: 'down', goal: 420000 },
+  likely_paid:    { label: 'Overdue that looks already paid', fmt: short, full: usd, agg: 'last', good: 'down' },
+  unmatched_cash: { label: 'Received, not yet matched', fmt: short, full: usd, agg: 'last', good: 'down' },
+  leads:          { label: 'Leads', fmt: n0, full: n0, agg: 'sum', good: 'up' },
+  demo_requests:  { label: 'Demo requests', fmt: n0, full: n0, agg: 'sum', good: 'up' },
+  demo_within_hour: { label: 'Demo requests answered within 1 working hour', fmt: pct0, full: pct, agg: 'avg', good: 'up', goal: 100 },
+  won_value:      { label: 'Bookings (new business won)', fmt: short, full: usd, agg: 'sum', good: 'up' },
+  pipeline:       { label: 'Open new business pipeline', fmt: short, full: usd, agg: 'last', good: 'up' },
+  tickets:        { label: 'Support tickets', fmt: n0, full: n0, agg: 'sum', good: 'down' },
+  sla:            { label: 'Tickets answered within target', fmt: pct0, full: pct, agg: 'avg', good: 'up' },
+  ent_within_hour:{ label: 'Enterprise tickets answered within 1 hour', fmt: pct0, full: pct, agg: 'avg', good: 'up', goal: 100 },
+  csat:           { label: 'Support satisfaction', fmt: pct0, full: pct, agg: 'avg', good: 'up', goal: 84 },
+  backlog:        { label: 'Open tickets (backlog)', fmt: n0, full: n0, agg: 'last', good: 'down' },
+};
+const AREA = { arr: ['Revenue', C.navy], customers: ['Customers', C.navy], retention: ['Retention', C.navy], cash: ['Cash', C.teal],
+  overdue: ['Collections', C.teal], cash_application: ['Cash matching', C.teal], leads: ['Leads', C.purple], demo_response: ['Demo response', C.purple],
+  pipeline: ['Pipeline', C.purple], support: ['Support', C.coral], data: ['Data', C.grey] };
+const areaChip = (k, label) => { const a = AREA[k] || [k, C.grey]; return `<span class="area" style="background:${a[1]}">${esc(label || a[0])}</span>`; };
+const ownerChip = o => o ? `<span class="who"><span class="avatar">${esc(initials(o))}</span>${esc(o.split(',')[0])}</span>` : '';
+
+// ---------- navigation ----------
+const ICON = {
+  overview: '<path d="M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" stroke-width="2"/>',
+  revenue: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  cash: '<rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>',
+  sales: '<path d="M3 4h18l-7 8v6l-4 2v-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  support: '<path d="M4 13a8 8 0 0116 0v4a2 2 0 01-2 2h-2v-6h4M4 13v4a2 2 0 002 2h2v-6H4" fill="none" stroke="currentColor" stroke-width="2"/>',
+  digest: '<path d="M5 3h10l4 4v14H5zM9 12h6M9 16h6M9 8h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  history: '<path d="M3 12a9 9 0 103-6.7M3 4v5h5M12 7v5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  sources: '<ellipse cx="12" cy="5" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="2"/>',
+};
+const PAGES = [['overview', 'Overview'], ['revenue', 'Revenue & retention'], ['cash', 'Cash & collections'], ['sales', 'Sales & pipeline'],
+  ['support', 'Support'], ['sep'], ['digest', 'Weekly digest'], ['history', 'History'], ['sources', 'Data sources']];
+function renderNav() {
+  const review = current && current.summary && current.status !== 'approved';
+  $('nav').innerHTML = PAGES.map(p => p[0] === 'sep' ? '<div class="sep"></div>' :
+    `<a href="#${p[0]}" class="${route === p[0] ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICON[p[0]]}</svg>${p[1]}${p[0] === 'digest' && review ? '<span class="count">Review</span>' : ''}</a>`).join('');
 }
 
-function seriesFor(key, weekStart) {
-  const upto = numbers.filter(r => r.week_start <= weekStart);
-  const pick = range === 0 ? upto : upto.slice(-range);
-  return pick.map(r => ({ week: r.week_start, value: r[key] == null ? null : Number(r[key]) }));
+// ---------- freshness ----------
+function nextRun() {
+  const now = new Date(); const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12, 0, 0));
+  while (d.getUTCDay() !== 1 || d <= now) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+}
+const fmtDT = d => d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function renderFresh() {
+  const last = runs[0], refreshed = last ? new Date(last.run_at) : null, asOf = last ? last.data_as_of : '2026-10-31';
+  $('fresh').innerHTML = `<span class="live">Data as of <b>${dayY(asOf)}</b></span>
+    <span>Last refreshed <b>${refreshed ? fmtDT(refreshed) : 'n/a'}</b>${last ? ' · ' + esc(last.trigger) : ''}</span>
+    <span>Next scheduled run <b>${fmtDT(nextRun())}</b></span>
+    <span><b>${checks.filter(c => c.ok).length} of ${checks.length}</b> checks tie to source reports · <a href="#sources">see sources</a></span>`;
+  $('sidefoot').innerHTML = `<span class="dot"></span>Refreshed ${refreshed ? refreshed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + refreshed.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'n/a'}<br>
+    ${sources.length} datasets from ${new Set(sources.map(s => s.system)).size} systems<br>Next run ${fmtDT(nextRun())}`;
 }
 
-function lineChart(id, series, fmt, color) {
-  const el = document.getElementById(id); if (!el) return;
-  const n = series.length, every = Math.max(1, Math.ceil(n / 12));
-  const showLabel = ctx => ctx.dataIndex === n - 1 || (n - 1 - ctx.dataIndex) % every === 0;
-  const longRange = n > 14;
-  charts.push(new Chart(el, {
-    type: 'line',
-    data: { labels: series.map(p => longRange ? new Date(p.week + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', year: '2-digit'}) : day(p.week)),
-      datasets: [{ data: series.map(p => p.value), borderColor: color || '#2f5bd3',
-      backgroundColor: color || '#2f5bd3', tension: .25, pointRadius: longRange ? 0 : 3, borderWidth: longRange ? 1.5 : 2, spanGaps: true }] },
-    options: { maintainAspectRatio: false, layout: { padding: { top: 18, right: 14, left: 6 } },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw) } },
-        datalabels: { display: showLabel, align: 'top', anchor: 'end', font: { size: 10 }, color: '#5b6475', formatter: v => fmt(v) } },
-      scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
-                y: { display: false, grace: '15%' } } }
-  }));
+// ---------- charts ----------
+function seriesFor(key, upto, n) {
+  const rows = numbers.filter(r => r.week_start <= upto);
+  const pick = n === 0 ? rows : rows.slice(-n);
+  return pick.map(r => ({ x: r.week_start, y: r[key] == null ? null : Number(r[key]) }));
+}
+function labelsFor(series) {
+  const long = series.length > 16;
+  return series.map(p => p.x.includes('Q') ? p.x.replace('-', ' ') : p.x.length === 7
+    ? new Date(p.x + '-01T12:00:00').toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+    : long ? new Date(p.x + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: '2-digit' }) : day(p.x));
+}
+function sparseLabel(n) { const every = Math.max(1, Math.ceil(n / 13)); return ctx => ctx.dataIndex === n - 1 || (n - 1 - ctx.dataIndex) % every === 0; }
+function lineChart(id, series, fmt, color, opts = {}) {
+  const el = $(id); if (!el) return;
+  const n = series.length;
+  const sets = [{ data: series.map(p => p.y), borderColor: color, backgroundColor: color + '22', fill: !!opts.fill, tension: .3,
+    pointRadius: n > 16 ? 0 : 3, borderWidth: 2, spanGaps: true,
+    datalabels: { display: sparseLabel(n), align: 'top', anchor: 'end', font: { size: 10, weight: '500' }, color: '#3b4652', formatter: v => fmt(v) } }];
+  if (opts.goal != null) sets.push({ data: series.map(() => opts.goal), borderColor: C.coral, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false,
+    datalabels: { display: ctx => ctx.dataIndex === n - 1, align: 'bottom', anchor: 'end', color: C.coral, font: { size: 10, weight: '600' }, formatter: () => 'Goal ' + fmt(opts.goal) } });
+  charts.push(new Chart(el, { type: 'line', data: { labels: labelsFor(series), datasets: sets },
+    options: { maintainAspectRatio: false, layout: { padding: { top: 20, right: opts.goal != null ? 56 : 18, left: 4 } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw) } } },
+      scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 11 } } },
+                y: { display: !!opts.axis, grace: '12%', grid: { color: '#F0EEE7' }, ticks: { callback: v => fmt(v), font: { size: 10 } } } } } }));
+}
+function barChart(id, labels, datasets, fmt, opts = {}) {
+  const el = $(id); if (!el) return;
+  const n = labels.length;
+  charts.push(new Chart(el, { type: 'bar', data: { labels, datasets: datasets.map(d => ({ ...d, borderRadius: 3, maxBarThickness: 34,
+      datalabels: { display: opts.stacked ? ctx => Math.abs(ctx.dataset.data[ctx.dataIndex] || 0) >= (opts.minLabel || 0) && Math.abs(ctx.dataset.data[ctx.dataIndex] || 0) > 0 && sparseLabel(n)(ctx) : sparseLabel(n),
+        anchor: opts.stacked ? 'center' : 'end', align: opts.stacked ? 'center' : (opts.horizontal ? 'right' : 'top'),
+        font: { size: 10, weight: '500' }, color: opts.stacked ? '#fff' : '#3b4652', formatter: v => v ? fmt(v) : '' } })) },
+    options: { maintainAspectRatio: false, indexAxis: opts.horizontal ? 'y' : 'x', layout: { padding: { top: 18, right: opts.horizontal ? 40 : 6 } },
+      plugins: { legend: { display: datasets.length > 1, position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+      scales: { x: { stacked: !!opts.stacked, display: !opts.horizontal, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10, font: { size: 11 } } },
+                y: { stacked: !!opts.stacked, display: !!opts.horizontal, grid: { display: false } } } } }));
+}
+function spark(id, key, color) {
+  const el = $(id); if (!el) return;
+  const s = seriesFor(key, current.week_start, 12), n = s.length;
+  charts.push(new Chart(el, { type: 'line', data: { labels: s.map(p => p.x), datasets: [{ data: s.map(p => p.y), borderColor: color, backgroundColor: color + '1f',
+    fill: true, tension: .35, pointRadius: ctx => ctx.dataIndex === n - 1 ? 3 : 0, borderWidth: 2, spanGaps: true,
+    datalabels: { display: ctx => (ctx.dataIndex === 0 || ctx.dataIndex === n - 1) && ctx.dataset.data[ctx.dataIndex] != null,
+      align: ctx => ctx.dataIndex === 0 ? 'right' : 'left', anchor: 'center', offset: 4, font: { size: 9, weight: '600' }, color: '#3b4652', formatter: v => METRICS[key].fmt(v) } }] },
+    options: { maintainAspectRatio: false, layout: { padding: { top: 6, bottom: 2 } }, plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false, grace: '20%' } } } }));
 }
 
-function barChart(id, labels, values, fmt) {
-  const el = document.getElementById(id); if (!el) return;
-  charts.push(new Chart(el, {
-    type: 'bar',
-    data: { labels, datasets: [{ data: values, backgroundColor: values.map(v => v < 0 ? '#e5484d' : '#2f9e6a') }] },
-    options: { maintainAspectRatio: false, layout: { padding: { top: 18 } },
-      plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: v => (v.dataset.data[v.dataIndex] < 0 ? 'bottom' : 'top'),
-        font: { size: 11, weight: '500' }, color: '#1d2433', formatter: v => fmt(v) } },
-      scales: { x: { grid: { display: false } }, y: { display: false, grace: '25%' } } }
-  }));
+// ---------- shared blocks ----------
+function delta(now, before, good, fmt, label = 'vs last week') {
+  if (now == null || before == null) return `<span class="delta flat">no comparison</span>`;
+  const d = now - before; if (Math.abs(d) < 1e-9) return `<span class="delta flat">no change ${label}</span>`;
+  const cls = (d > 0 ? 'up' : 'down') === good ? 'good' : 'bad';
+  return `<span class="delta ${cls}">${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))} ${label}</span>`;
+}
+const rowFor = ws => numbers.find(r => r.week_start === ws);
+function prevVal(key) { const rows = numbers.filter(r => r.week_start < current.week_start); return rows.length ? rows[rows.length - 1][key] : null; }
+function nowVal(key) { const r = rowFor(current.week_start); return r ? r[key] : null; }
+function tile(key, opts = {}) {
+  const m = METRICS[key];
+  const v = opts.value !== undefined ? opts.value : nowVal(key), p = opts.prior !== undefined ? opts.prior : prevVal(key);
+  const vn = v == null ? null : Number(v), pn = p == null ? null : Number(p);
+  let goalTone = '';
+  if (m.goal != null && vn != null) { const met = m.good === 'down' ? vn <= m.goal : vn >= m.goal; goalTone = `<div class="goalbar" style="background:${met ? C.navy : C.coral}"></div>`; }
+  const dfmt = m.fmt === short ? usd : m.full;
+  return `<div class="tile" onclick="location.hash='${opts.link || route}'">${goalTone}
+    <div class="lbl">${esc(opts.label || m.label)}</div><div class="num">${opts.big || m.full(vn)}</div>
+    <div class="sub">${opts.sub != null ? opts.sub : delta(vn, pn, m.good, dfmt)}</div>
+    <div class="spark"><canvas id="sp-${key}"></canvas></div></div>`;
+}
+function rangeBar() {
+  return `<div class="toolbar"><span class="muted small">Charts show</span><div class="seg">${[[12, '12 weeks'], [52, '1 year'], [0, 'All since 2023']].map(([v, l]) =>
+    `<button class="rng ${range === v ? 'on' : ''}" data-r="${v}">${l}</button>`).join('')}</div><span class="muted small">up to the week of ${day(current.week_start)}</span></div>`;
+}
+const list = (items, empty = 'Nothing this week.') => items && items.length ? `<ul class="rows">${items.map(i => `<li><span class="txt">${i}</span></li>`).join('')}</ul>` : `<div class="empty">${empty}</div>`;
+function tbl(head, rows, empty = 'Nothing this week.') {
+  if (!rows.length) return `<div class="empty">${empty}</div>`;
+  const right = h => h.endsWith(' ');
+  return `<table><thead><tr>${head.map(h => `<th class="${right(h) ? 'r' : ''}">${esc(h.trim())}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${right(head[i]) ? 'r' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function goalsCard(w) {
+  if (!w.goals) return '';
+  const fill = g => {
+    if (g.status === 'n/a' || g.current === 'n/a') return 0;
+    if (g.metric === 'overdue') { const cur = Number(String(g.current).replace(/[$,]/g, '')); return Math.max(0.02, Math.min(1, (633245 - cur) / (633245 - 420000))); }
+    const cur = parseFloat(g.current), goal = g.goal.includes('84') ? 84 : 100; return Math.max(0.02, Math.min(1, cur / goal));
+  };
+  return `<div class="card"><h3>Goals <span class="hint">set by the COO</span></h3>${w.goals.map(g => `<div class="goal">
+    <div class="gtop"><span>${esc(g.label)}</span><span><b>${esc(g.current)}</b> <span class="muted">/ ${esc(g.goal)}</span></span></div>
+    <div class="bar"><i class="${g.status === 'met' ? 'met' : ''}" style="width:${Math.round(fill(g) * 100)}%"></i></div>
+    <div class="gnote">${g.status === 'met' ? 'On goal' : g.status === 'not met' ? 'Not on goal' : 'For reference'}${g.note ? ' · ' + esc(g.note) : ''}</div></div>`).join('')}</div>`;
 }
 
-const list = (items) => items && items.length ? `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:6px 0 0">None this week.</p>';
-const kv = obj => Object.entries(obj || {}).map(([k, v]) => `${k} ${v}`);
+// ---------- pages ----------
+function pageOverview(w) {
+  const m = w.metrics, s = current.summary, noTickets = m.support.available === false;
+  const attention = s ? s.needs_attention : w.flags;
+  return `<div class="grid g4">
+    ${tile('arr', { link: 'revenue', sub: `${delta(m.arr.value, m.arr.prior, 'up', usd)} · MRR ${short(m.arr.mrr)}` })}
+    ${tile('nrr', { link: 'revenue', sub: m.retention.value == null ? 'needs 12 months of history' : 'last 12 months · goal over 100%' })}
+    ${tile('cash', { link: 'cash' })}
+    ${tile('overdue', { link: 'cash', sub: `${delta(m.overdue.value, m.overdue.prior, 'down', short)} · goal $420k` })}
+    ${tile('won_value', { link: 'sales', label: 'Bookings this week', sub: `${m.pipeline.won} won · ${m.pipeline.lost} lost` })}
+    ${tile('pipeline', { link: 'sales', sub: `${m.pipeline.open_count} open deals` })}
+    ${tile('demo_within_hour', { link: 'sales', label: 'Demo requests answered within 1 working hour', sub: `${m.leads.demo_within_hour} of ${m.leads.demo_requests} · goal every time` })}
+    ${noTickets ? tile('customers', { link: 'revenue', sub: `${m.customers.won} won · ${m.customers.lost} lost` })
+      : tile('sla', { link: 'support', label: 'Tickets answered within target', sub: `Enterprise missed ${m.support.enterprise_missed} of ${m.support.enterprise_tickets} · ${pct0(m.support.csat_pct)} satisfied` })}
+  </div>
+  <div class="grid mt" style="grid-template-columns: 1.5fr 1fr">
+    <div class="card"><h3>What changed this week <span class="hint">${s ? 'AI draft · ' + (current.status === 'approved' ? 'approved by the COO' : 'awaiting COO review') : 'computed'}</span></h3>
+      ${s ? `<p class="headline">${esc(s.headline)}</p><ul class="rows">${s.changes.map(c => `<li>${areaChip(c.metric)}<span class="txt">${esc(c.text)}</span>${ownerChip(c.owner)}</li>`).join('')}</ul>
+        <div class="mt"><a class="btn" href="#digest">${current.status === 'approved' ? 'View approved digest' : 'Review and approve'}</a></div>`
+        : `<div class="empty">AI drafts cover weeks from July 2026, when full ticket detail starts. The flags on the right are computed for every week.</div>`}</div>
+    <div class="card"><h3>Needs attention <span class="count">${attention.length}</span></h3>
+      <ul class="rows">${attention.slice(0, 6).map(f => `<li>${areaChip(f.metric || f.area)}<span class="txt">${esc(typeof f === 'string' ? f : f.text)}</span>${ownerChip(f.owner)}</li>`).join('')}</ul></div>
+  </div>
+  <div class="mt">${goalsCard(w)}</div>`;
+}
+function postOverview() {
+  [['arr', C.navy], ['nrr', C.navy], ['cash', C.teal], ['overdue', C.coral], ['won_value', C.purple], ['pipeline', C.purple], ['demo_within_hour', C.amber]].forEach(([k, c]) => spark('sp-' + k, k, c));
+  if (current.payload.metrics.support.available === false) spark('sp-customers', 'customers', C.navy); else spark('sp-sla', 'sla', C.coral);
+}
 
-function metricCards(w) {
-  const m = w.metrics, t = w.typical, s = w.series;
-  const prevArr = m.arr.prior;
-  const cards = [];
-  cards.push(`<div class="card metric"><div class="top"><h4>Annual recurring revenue</h4></div>
-    <div class="val">${usd(m.arr.value)}</div>${cmp(m.arr.value, prevArr, 'up', usd, 'last week')}
-    <div class="cmp">Monthly recurring revenue ${usd(m.arr.mrr)}</div>
-    <div class="chart"><canvas id="c-arr-parts"></canvas></div>
-    <div class="why"><b>What moved it</b>${list(m.arr.drivers)}</div></div>`);
-  cards.push(`<div class="card metric"><div class="top"><h4>Customers</h4></div>
-    <div class="val">${n0(m.customers.value)}</div><span class="cmp">${m.customers.won} won · ${m.customers.lost} lost this week</span>
-    <div class="why"><b>Won</b>${list(m.customers.won_names)}</div>
-    <div class="why"><b>Lost</b>${list(m.customers.lost_detail.map(x => `${x.name} (${x.plan}, ${usd(x.arr)}), customer for ${x.months_as_customer} months. Reason given: ${x.reason || 'none recorded'}. Account manager: ${x.account_manager}`))}</div></div>`);
-  cards.push(`<div class="card metric"><div class="top"><h4>Net revenue retention</h4></div>
-    <div class="val">${m.retention.value == null ? 'n/a' : n1(m.retention.value) + '%'}</div><span class="cmp">${m.retention.value == null ? 'needs 12 months of history (ARR changes start Jan 2023)' : 'last 12 months · goal: over 100% · gross retention ' + n1(m.retention.gross) + '%'}</span>
-    <div class="chart"><canvas id="c-nrr"></canvas></div>
-    <p class="muted" style="margin:0">Chart: net revenue retention, last 12 months, by week</p></div>`);
-  cards.push(`<div class="card metric"><div class="top"><h4>Cash collected</h4></div>
-    <div class="val">${usd(m.cash.value)}</div>${cmp(m.cash.value, t.cash, 'up', usd, 'typical week')}
-    <div class="chart"><canvas id="c-cash"></canvas></div>
-    <div class="why"><b>Worth knowing</b>${list([
-      `${m.cash.count} receipts this week: ${kv(Object.fromEntries(Object.entries(m.cash.by_method).map(([k, v]) => [k, usd(v)]))).join(', ') || 'none'}`,
-      `${m.cash.unapplied_count} receipts (${usd(m.cash.unapplied_amount)}) received but not yet matched to an invoice at week end`])}</div>
-    ${m.cash.unmatched_over_5_days.length ? `<div class="why"><b>Waiting over 5 working days to be matched</b>${list(m.cash.unmatched_over_5_days)}</div>` : ''}</div>`);
-  const od = m.overdue;
-  cards.push(`<div class="card metric"><div class="top"><h4>Overdue invoices</h4></div>
-    <div class="val">${usd(od.value)}</div>${cmp(od.value, od.prior, 'down', usd, 'last week')}
-    <div class="chart"><canvas id="c-overdue"></canvas></div>
-    <div class="why"><b>What moved it</b>${list([
-      `${od.newly_overdue_count} invoice${od.newly_overdue_count === 1 ? '' : 's'} became overdue (${usd(od.newly_overdue)})${od.newly_overdue_top.length ? ': ' + od.newly_overdue_top.join(', ') : ''}`,
-      `${od.cleared_count} overdue invoice${od.cleared_count === 1 ? ' was' : 's were'} paid (${usd(od.cleared)})`,
-      `${od.card_failed_count} are failed card payments (${usd(od.card_failed)}); ${usd(od.over_60_days)} is over 60 days late`])}</div>
-    <div class="why"><b>Probably already paid: don't chase</b>${list(od.likely_already_paid_receipts.map(r => `${r.payer} sent ${usd(r.amount)} on ${day(r.received)}, likely ${r.likely_invoice} (${r.likely_customer}); matched by ${r.how}`))}</div>
-    <div class="why"><b>Overdue with an open support ticket</b>${list(od.with_open_tickets.map(x => `${x.customer}: ${usd(x.overdue)} overdue, ${x.open_tickets} open ticket${x.open_tickets > 1 ? 's' : ''} (${x.ticket_subjects.map(s => '"' + s + '"').join(', ')})`))}</div></div>`);
-  const ld = m.leads;
-  cards.push(`<div class="card metric"><div class="top"><h4>Leads and demo response</h4></div>
-    <div class="val">${ld.value} leads</div>${cmp(ld.value, t.leads, 'up', n0, 'typical week')}
-    <div class="cmp">${ld.demo_within_hour} of ${ld.demo_requests} demo requests answered within 1 working hour (goal: every time)</div>
-    <div class="chart"><canvas id="c-demo"></canvas></div>
-    <p class="muted" style="margin:0">Chart: % of demo requests answered within 1 working hour</p>
-    <div class="why"><b>Why replies take this long</b>${list([
-      `Typical demo request answered in ${n1(ld.demo_reply_working_hours_typical)} working hours (sales development works 8am to 5pm)`,
-      `Typical reply to any lead: ${n1(ld.reply_hours_typical)} clock hours (typical week ${n1(t.lead_reply)} hours)`,
-      `${n0(ld.after_hours_share)}% arrived after 4pm or at a weekend; those waited ${n1(ld.after_hours_reply_typical)} hours vs ${n1(ld.daytime_reply_typical)} for daytime leads`,
-      `${ld.still_waiting} leads (${ld.still_waiting_demo} demo requests) had no reply by Monday morning`,
-      `Not real prospects: ${kv(ld.not_prospects).join(', ')}`])}</div></div>`);
-  const pl = m.pipeline;
-  cards.push(`<div class="card metric"><div class="top"><h4>New business pipeline</h4></div>
-    <div class="val">${usd(pl.value)}</div><span class="cmp">${pl.open_count} open deals · ${pl.created} created (${usd(pl.created_value)})</span>
-    <div class="chart"><canvas id="c-won"></canvas></div>
-    <p class="muted" style="margin:0">Chart: bookings (new business won) by week</p>
-    <div class="why"><b>Bookings this week: ${usd(pl.won_value)}</b>${list(pl.won_names)}</div>
-    <div class="why"><b>Lost</b>${list(pl.lost ? [`${pl.lost} deals, ${usd(pl.lost_value)}. Reasons: ${kv(pl.loss_reasons).join(', ')}${Object.keys(pl.lost_to).length ? '. Lost to: ' + kv(pl.lost_to).join(', ') : ''}`] : [])}</div>
-    ${pl.slipped_count ? `<div class="why"><b>Past expected close, no update</b>${list(pl.slipped)}</div>` : ''}</div>`);
-  const sp = m.support;
+function pageRevenue(w) {
+  const m = w.metrics, a = m.arr, parts = dict(a.parts);
+  const kindArea = { 'New customer': 'arr', Expansion: 'arr', Contraction: 'support', Lost: 'support' };
+  const ev = a.drivers.map(d => { const i = d.indexOf(': '); const kind = d.slice(0, i); return [areaChip(kindArea[kind] || 'arr', kind), esc(d.slice(i + 2))]; });
+  return `${rangeBar()}
+  <div class="grid g4">
+    ${tile('arr', { sub: `${delta(a.value, a.prior, 'up', usd)} · MRR ${short(a.mrr)}` })}
+    ${tile('nrr', { sub: m.retention.gross == null ? 'needs 12 months of history' : 'gross retention ' + pct(m.retention.gross) })}
+    ${tile('customers', { sub: `${m.customers.won} won · ${m.customers.lost} lost this week` })}
+    ${tile('new_arr', { label: 'New ARR this week', sub: `expansion ${usd(parts.Expansion)} · lost ${usd(-parts.Lost)}` })}
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Annual recurring revenue</h3><div class="chart"><canvas id="ch-arr"></canvas></div></div>
+    <div class="card"><h3>What moved ARR <span class="hint">by week</span></h3><div class="chart"><canvas id="ch-moves"></canvas></div></div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Net revenue retention <span class="hint">last 12 months · goal over 100%</span></h3><div class="chart"><canvas id="ch-nrr"></canvas></div></div>
+    <div class="card"><h3>This week's movements</h3>${tbl(['Type', 'Account and amount'], ev)}
+      <h3 class="mt2">Customers lost</h3>${tbl(['Customer', 'Plan', 'ARR ', 'Months ', 'Reason', 'Account manager'],
+        m.customers.lost_detail.map(x => [esc(x.name), esc(x.plan), usd(x.arr), x.months_as_customer, esc(x.reason || 'none recorded'), esc(x.account_manager)]))}</div>
+  </div>`;
+}
+function postRevenue() {
+  const ws = current.week_start;
+  lineChart('ch-arr', seriesFor('arr', ws, range), short, C.navy, { fill: true });
+  const keys = [['new_arr', 'New', C.mint], ['expansion_arr', 'Expansion', C.teal], ['contraction_arr', 'Contraction', C.amber], ['lost_arr', 'Lost', C.coral]];
+  barChart('ch-moves', labelsFor(seriesFor('new_arr', ws, range)), keys.map(([k, l, c]) => ({ label: l, data: seriesFor(k, ws, range).map(p => p.y), backgroundColor: c, stack: 'a' })), short, { stacked: true, minLabel: 8000 });
+  lineChart('ch-nrr', seriesFor('nrr', ws, range), pct, C.navy, { goal: 100 });
+  [['arr', C.navy], ['nrr', C.navy], ['customers', C.navy], ['new_arr', C.mint]].forEach(([k, c]) => spark('sp-' + k, k, c));
+}
+
+function pageCash(w) {
+  const m = w.metrics, od = m.overdue, cash = m.cash;
+  return `${rangeBar()}
+  <div class="grid g4">
+    ${tile('cash', { sub: `${delta(cash.value, prevVal('cash'), 'up', usd)} · ${cash.count} receipts` })}
+    ${tile('overdue', { sub: `${delta(od.value, od.prior, 'down', short)} · ${od.count} invoices` })}
+    ${tile('likely_paid', { label: 'Overdue that looks already paid', sub: 'money in, not yet matched: do not chase' })}
+    ${tile('unmatched_cash', { label: 'Received, not yet matched', sub: `${cash.unapplied_count} payments · ${cash.unmatched_over_5_days.length} waiting over 5 working days` })}
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Overdue invoices <span class="hint">goal $420,000 by Apr 30, 2027</span></h3><div class="chart"><canvas id="ch-overdue"></canvas></div></div>
+    <div class="card"><h3>Cash collected by week</h3><div class="chart"><canvas id="ch-cash"></canvas></div></div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Probably already paid <span class="hint">don't chase</span></h3>${tbl(['Payer', 'Received', 'Amount ', 'Likely invoice', 'Matched by'],
+      od.likely_already_paid_receipts.map(r => [esc(r.payer), day(r.received), usd(r.amount), esc(r.likely_invoice), esc(r.how)]))}</div>
+    <div class="card"><h3>Overdue with an open support ticket <span class="hint">check with the account manager first</span></h3>${tbl(['Customer', 'Overdue ', 'Tickets ', 'Subjects'],
+      od.with_open_tickets.map(x => [esc(x.customer), usd(x.overdue), x.open_tickets, esc(x.ticket_subjects.join('; '))]), m.support.available === false ? 'Ticket detail starts July 2026.' : 'None this week.')}</div>
+  </div>
+  <div class="grid g3 mt">
+    <div class="card"><h3>What moved overdue</h3>${list([
+      `<b>${od.newly_overdue_count}</b> invoice${od.newly_overdue_count === 1 ? '' : 's'} became overdue (${usd(od.newly_overdue)})`,
+      `<b>${od.cleared_count}</b> overdue invoice${od.cleared_count === 1 ? ' was' : 's were'} paid (${usd(od.cleared)})`,
+      `<b>${od.card_failed_count}</b> failed card payments (${usd(od.card_failed)})`, `<b>${usd(od.over_60_days)}</b> is over 60 days late`])}</div>
+    <div class="card"><h3>Biggest overdue accounts</h3>${list(od.biggest.map(esc))}</div>
+    <div class="card"><h3>Waiting over 5 working days to be matched</h3>${list(cash.unmatched_over_5_days.map(esc), 'None.')}<div class="mt">${ownerChip('Marcus Bell, Staff Accountant')}</div></div>
+  </div>`;
+}
+function postCash() {
+  const ws = current.week_start;
+  lineChart('ch-overdue', seriesFor('overdue', ws, range), short, C.coral, { goal: 420000 });
+  const s = seriesFor('cash', ws, range);
+  barChart('ch-cash', labelsFor(s), [{ label: 'Cash collected', data: s.map(p => p.y), backgroundColor: C.teal }], short);
+  [['cash', C.teal], ['overdue', C.coral], ['likely_paid', C.amber], ['unmatched_cash', C.teal]].forEach(([k, c]) => spark('sp-' + k, k, c));
+}
+
+function pageSales(w) {
+  const m = w.metrics, ld = m.leads, pl = m.pipeline;
+  return `${rangeBar()}
+  <div class="grid g4">
+    ${tile('leads', { sub: `${delta(ld.value, prevVal('leads'), 'up', n0)} · ${ld.demo_requests} demo requests` })}
+    ${tile('demo_within_hour', { label: 'Demo requests answered within 1 working hour', sub: `${ld.demo_within_hour} of ${ld.demo_requests} · typical ${n1(ld.demo_reply_working_hours_typical)} working hours` })}
+    ${tile('won_value', { label: 'Bookings this week', sub: `${pl.won} won · ${pl.lost} lost (${short(pl.lost_value) || '$0'})` })}
+    ${tile('pipeline', { sub: `${pl.open_count} open deals · ${pl.created} created` })}
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Demo requests answered within 1 working hour <span class="hint">goal every time</span></h3><div class="chart"><canvas id="ch-demo"></canvas></div></div>
+    <div class="card"><h3>Leads and demo requests by week</h3><div class="chart"><canvas id="ch-leads"></canvas></div></div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Bookings by week</h3><div class="chart"><canvas id="ch-won"></canvas></div></div>
+    <div class="card"><h3>Why replies are slow</h3>${list([
+      `<b>${n0(ld.after_hours_share)}%</b> of leads arrived after 4pm or at a weekend; they waited <b>${n1(ld.after_hours_reply_typical)}</b> hours vs <b>${n1(ld.daytime_reply_typical)}</b> in the day`,
+      `<b>${ld.still_waiting}</b> leads (${ld.still_waiting_demo} demo requests) had no reply by Monday morning`,
+      `Not real prospects: ${Object.entries(ld.not_prospects).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}`])}
+      <h3 class="mt2">Deals closed this week</h3>${tbl(['Result', 'Deal'], [...pl.won_names.map(x => ['<span class="status ok">Won</span>', esc(x)]),
+        ...(pl.lost ? [[`<span class="status bad">Lost ${pl.lost}</span>`, esc(Object.entries(pl.loss_reasons).map(([k, v]) => `${k} ${v}`).join(', '))]] : [])])}
+      ${pl.slipped_count ? `<h3 class="mt2">Past expected close, no update</h3>${list(pl.slipped.map(esc))}` : ''}</div>
+  </div>`;
+}
+function postSales() {
+  const ws = current.week_start;
+  lineChart('ch-demo', seriesFor('demo_within_hour', ws, range), pct0, C.amber, { goal: 100 });
+  const l = seriesFor('leads', ws, range), d = seriesFor('demo_requests', ws, range);
+  barChart('ch-leads', labelsFor(l), [{ label: 'Leads', data: l.map(p => p.y), backgroundColor: C.lilac }, { label: 'Demo requests', data: d.map(p => p.y), backgroundColor: C.purple }], n0);
+  const b = seriesFor('won_value', ws, range);
+  barChart('ch-won', labelsFor(b), [{ label: 'Bookings', data: b.map(p => p.y), backgroundColor: C.purple }], short);
+  [['leads', C.purple], ['demo_within_hour', C.amber], ['won_value', C.purple], ['pipeline', C.purple]].forEach(([k, c]) => spark('sp-' + k, k, c));
+}
+
+function pageSupport(w) {
+  const sp = w.metrics.support;
   if (sp.available === false) {
     const mr = sp.monthly_report;
-    cards.push(`<div class="card metric"><div class="top"><h4>Support</h4></div>
-      <div class="val">${mr ? mr.tickets + ' tickets' : 'n/a'}</div><span class="cmp">${mr ? 'whole month of ' + mr.month + ', from the monthly support report' : ''}</span>
-      <div class="chart"><canvas id="c-sla"></canvas></div>
-      <div class="why"><b>Limited detail</b>${list([
-        'Ticket-level records start July 1, 2026, so weekly support numbers, Enterprise misses and topics are not available for this week.',
-        ...(mr ? [`Monthly report: ${mr.on_time_pct}% answered on time, ${mr.satisfied_pct}% satisfied`] : [])])}</div></div>`);
-    return cards.join('');
+    return `<div class="note">Ticket-level records start July 1, 2026, so weekly support detail is not available for this week.
+      ${mr ? `From the monthly support report for ${mr.month}: <b>${mr.tickets}</b> tickets, <b>${mr.on_time_pct}%</b> answered on time, <b>${mr.satisfied_pct}%</b> satisfied.` : ''}</div>`;
   }
-  cards.push(`<div class="card metric"><div class="top"><h4>Support</h4></div>
-    <div class="val">${sp.value} tickets</div>${cmp(sp.value, t.tickets, 'down', n0, 'typical week')}
-    <div class="chart"><canvas id="c-sla"></canvas></div>
-    <p class="muted" style="margin:0">Chart: % of tickets answered within the response target</p>
-    <div class="why"><b>What stands out</b>${list([
-      `${n0(sp.sla_met_pct)}% answered within target (typical week ${n0(t.sla)}%)`,
-      `Backlog: ${sp.open_at_week_end} open tickets at week end (typical week ${n0(t.backlog)})`,
-      `Enterprise: ${sp.enterprise_missed} of ${sp.enterprise_tickets} tickets missed the 1-hour commitment`,
-      `Satisfaction ${sp.csat_pct == null ? 'n/a' : n0(sp.csat_pct) + '%'} from ${sp.csat_rated} ratings (floor 84%)`,
-      `By category: ${kv(sp.by_category).join(', ')}`,
-      ...(sp.topic_surges || []).map(g => `Unusual topic: ${g.topic}, ${g.this_week} tickets vs about ${g.typical} in a typical week`)])}</div>
-    ${sp.enterprise_missed_list.length ? `<div class="why"><b>Enterprise misses</b>${list(sp.enterprise_missed_list)}</div>` : ''}</div>`);
-  return cards.join('');
+  return `${rangeBar()}
+  <div class="grid g5">
+    ${tile('tickets')}
+    ${tile('sla', { label: 'Answered within target' })}
+    ${tile('ent_within_hour', { label: 'Enterprise within 1 hour', sub: `${sp.enterprise_missed} of ${sp.enterprise_tickets} missed · goal every time` })}
+    ${tile('csat', { label: 'Satisfaction', sub: `${sp.csat_rated} ratings · floor 84%` })}
+    ${tile('backlog', { label: 'Open tickets (backlog)' })}
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Answered within target <span class="hint">4 working hours, Enterprise 1</span></h3><div class="chart"><canvas id="ch-sla"></canvas></div></div>
+    <div class="card"><h3>Satisfaction <span class="hint">floor 84%</span></h3><div class="chart"><canvas id="ch-csat"></canvas></div></div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>Topics this week <span class="hint">keyword rules in code; ticket text never goes to the AI</span></h3><div class="chart"><canvas id="ch-topics"></canvas></div>
+      ${(sp.topic_surges || []).length ? `<div class="note mt">${sp.topic_surges.map(g => `Unusual: <b>${esc(g.topic)}</b>, ${g.this_week} tickets vs about ${g.typical} in a typical week`).join('<br>')}</div>` : ''}</div>
+    <div class="card"><h3>Enterprise misses</h3>${list(sp.enterprise_missed_list.map(esc), 'None this week.')}
+      <h3 class="mt2">By category</h3>${list([Object.entries(sp.by_category).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(' · ')])}</div>
+  </div>`;
+}
+function postSupport() {
+  const ws = current.week_start, sp = current.payload.metrics.support;
+  if (sp.available === false) return;
+  const avail = numbers.filter(r => r.week_start >= '2026-07-06' && r.week_start <= ws).length;
+  const n = range === 0 ? avail : Math.min(range, avail);
+  lineChart('ch-sla', seriesFor('sla', ws, n), pct0, C.coral);
+  lineChart('ch-csat', seriesFor('csat', ws, n), pct0, C.navy, { goal: 84 });
+  const t = Object.entries(sp.topics).sort((a, b) => b[1] - a[1]);
+  barChart('ch-topics', t.map(x => x[0]), [{ label: 'Tickets', data: t.map(x => x[1]), backgroundColor: C.coral }], n0, { horizontal: true });
+  [['tickets', C.coral], ['sla', C.coral], ['ent_within_hour', C.coral], ['csat', C.navy], ['backlog', C.coral]].forEach(([k, c]) => spark('sp-' + k, k, c));
 }
 
-function summaryBlock(row) {
-  const w = row.payload, s = row.summary;
-  const ftext = f => typeof f === 'string' ? f : f.text;
-  const fowner = f => typeof f === 'string' ? '' : `<span class="owner">${esc(f.owner)}</span>`;
-  const flags = `<h3>Needs attention (computed)</h3><ul class="flags">${w.flags.map(f => `<li><span class="t">${esc(ftext(f))}</span>${fowner(f)}</li>`).join('')}</ul>` + freshLine(w);
-  if (!s) {
-    return `<div class="card summary"><h2>Week of ${day(w.week_start)}</h2>
-      <p class="muted">${w.week_start < '2026-07-06' ? 'AI drafts cover the weeks with full ticket detail, from July 2026.' : 'No AI draft for this week yet.'} The numbers and flags below are computed straight from the data.</p>${flags}</div>`;
-  }
-  const chk = arr => arr && arr.length ? `<span class="chk" title="This number is not in the computed facts">Check: ${arr.join(', ')}</span>` : '';
-  const fbBtns = (key) => `<span class="fb" data-key="${esc(key)}"><button class="right">Right</button> <button class="wrong">Wrong</button></span>`;
-  const items = (arr, checksArr, prefix, withTag) => (arr || []).map((x, i) => {
-    const txt = typeof x === 'string' ? x : x.text; const tag = withTag && x.metric ? `<span class="tag">${esc(x.metric.replace('_', ' '))}</span>` : '';
-    const own = x.owner ? `<span class="owner">${esc(x.owner)}</span>` : '';
-    return `<li><span class="t">${tag}${esc(txt)}${chk(checksArr && checksArr[i])}</span>${own}${fbBtns(prefix + i)}</li>`; }).join('');
-  const approved = row.status === 'approved';
-  return `<div class="card summary">
-    <h2>Week of ${day(w.week_start)} ${w.partial_week ? '<span class="muted" style="font-size:13px">(partial week)</span>' : ''}</h2>
-    <div class="headline">${esc(s.headline)}${chk(s.checks && s.checks.headline)}</div>
-    ${s.unverified_count ? `<div class="note">${s.unverified_count} number(s) in this draft are not in the computed facts. They are marked in red: check or remove them before approving.</div>` : ''}
-    <h3>What changed and why</h3><ul>${items(s.changes, s.checks && s.checks.changes, 'change-', true)}</ul>
-    <h3>Needs attention</h3><ul>${items(s.needs_attention, s.checks && s.checks.needs_attention, 'attention-')}</ul>
-    ${(s.not_explained || []).length ? `<h3>Not explained by the data</h3><ul>${items(s.not_explained, s.checks && s.checks.not_explained, 'unexplained-')}</ul>` : ''}
-    ${freshLine(w)}
-    <div id="editor" style="display:none;margin-top:14px"><textarea id="edit-text"></textarea>
-      <input id="note" placeholder="Note on what you changed (optional)" style="width:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:6px"></div>
-    <div class="actions">
-      <button class="btn" id="btn-edit">Edit text</button>
-      <button class="btn primary" id="btn-approve" ${approved ? 'disabled' : ''}>${approved ? 'Approved' : 'Approve'}</button>
-      <button class="btn" id="btn-copy">Copy for Slack</button>
-      <span class="muted">${approved && row.reviewed_at ? 'Approved ' + new Date(row.reviewed_at).toLocaleString() : 'Drafted by ' + esc(row.summary_model || 'AI') + '. Nothing is sent until approved.'}</span>
-    </div></div>`;
+function pageDigest(w) {
+  const s = current.summary;
+  if (!s) return `<div class="card"><h3>Weekly digest</h3><p class="muted">${w.week_start < '2026-07-06' ? 'AI drafts cover the weeks with full ticket detail, from July 2026.' : 'No AI draft for this week yet.'}</p>
+    <h3 class="mt2">Needs attention (computed)</h3><ul class="rows">${w.flags.map(f => `<li>${areaChip(f.area)}<span class="txt">${esc(f.text)}</span>${ownerChip(f.owner)}</li>`).join('')}</ul></div>`;
+  const chk = arr => arr && arr.length ? `<span class="chk" title="Not in the computed facts">Check: ${arr.join(', ')}</span>` : '';
+  const fb = key => `<span class="fb" data-key="${esc(key)}"><button class="right">Right</button> <button class="wrong">Wrong</button></span>`;
+  const row = (x, i, ca, prefix) => `<li>${areaChip(x.metric)}<span class="txt">${esc(typeof x === 'string' ? x : x.text)}${chk(ca && ca[i])}</span>${ownerChip(x.owner)}${fb(prefix + i)}</li>`;
+  const approved = current.status === 'approved';
+  return `<div class="grid" style="grid-template-columns: 1.6fr 1fr">
+    <div class="card"><h3>Draft for the week of ${day(w.week_start)} <span class="hint">written by ${esc(current.summary_model || 'AI')} from computed facts only</span></h3>
+      <p class="headline">${esc(s.headline)}${chk(s.checks && s.checks.headline)}</p>
+      ${s.unverified_count ? `<div class="note">${s.unverified_count} number(s) are not in the computed facts and are marked in red.</div>` : ''}
+      <h3 class="mt2">The five things that changed</h3><ul class="rows">${s.changes.map((c, i) => row(c, i, s.checks && s.checks.changes, 'change-')).join('')}</ul>
+      <h3 class="mt2">Needs attention</h3><ul class="rows">${s.needs_attention.map((c, i) => row(c, i, s.checks && s.checks.needs_attention, 'attention-')).join('')}</ul>
+      ${(s.not_explained || []).length ? `<h3 class="mt2">Not explained by the data</h3>${list(s.not_explained.map(esc))}` : ''}
+      <div id="editor" style="display:none" class="mt"><textarea id="edit-text"></textarea>
+        <input type="text" id="note" placeholder="Note on what you changed (optional)" style="width:100%;margin-top:8px"></div>
+      <div class="mt" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn" id="btn-edit">Edit text</button>
+        <button class="btn primary" id="btn-approve" ${approved ? 'disabled' : ''}>${approved ? 'Approved' : 'Approve'}</button>
+        <button class="btn" id="btn-copy">Copy for Slack</button>
+        <span class="muted small">${approved && current.reviewed_at ? 'Approved ' + fmtDT(new Date(current.reviewed_at)) : 'Nothing is sent until the COO approves.'}</span></div></div>
+    <div><div class="card"><h3>How this draft was made</h3>${list([
+        '<b>Code</b> worked out every number, driver and flag from the source records.',
+        '<b>Claude</b> wrote the words from those facts only. Ticket text is never sent (support policy).',
+        '<b>A checker</b> marks any number in the draft that is not in the facts.',
+        '<b>The COO</b> edits and approves. Right and Wrong marks are saved to tune the next draft.'])}</div>
+      <div class="mt">${goalsCard(w)}</div></div>
+  </div>`;
 }
 
-function freshLine(w) {
-  if (!w.freshness) return '';
-  const parts = Object.entries(w.freshness).map(([k, v]) => `${k} ${!v ? 'none' : /^\d{4}-/.test(v) ? day(v) : v}`).join(' · ');
-  return `<div class="fresh">Data current to: ${parts}${w.stale_sources && w.stale_sources.length ? ` · <b style="color:var(--bad)">Stale: ${w.stale_sources.join(', ')}</b>` : ''}</div>`;
+function aggregate(key, grain, from, to) {
+  const m = METRICS[key];
+  const rows = numbers.filter(r => r.week_start.slice(0, 7) >= from && r.week_start.slice(0, 7) <= to);
+  if (grain === 'week') return rows.map(r => ({ x: r.week_start, y: r[key] == null ? null : Number(r[key]) }));
+  const keyOf = d => grain === 'month' ? d.slice(0, 7) : d.slice(0, 4) + '-Q' + (Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1);
+  const groups = {};
+  rows.forEach(r => { const k = keyOf(r.week_start); (groups[k] = groups[k] || []).push(r[key] == null ? null : Number(r[key])); });
+  return Object.entries(groups).map(([k, vals]) => { const v = vals.filter(x => x != null);
+    const y = !v.length ? null : m.agg === 'sum' ? v.reduce((a, b) => a + b, 0) : m.agg === 'avg' ? v.reduce((a, b) => a + b, 0) / v.length : v[v.length - 1];
+    return { x: k, y }; });
+}
+function pageHistory(w) {
+  const opts = Object.entries(METRICS).map(([k, m]) => `<option value="${k}" ${hist.metric === k ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
+  const m = METRICS[hist.metric], data = aggregate(hist.metric, hist.grain, hist.from, hist.to);
+  const aggWord = { sum: 'total for the period', avg: 'average week in the period', last: 'value at the end of the period' }[m.agg];
+  const ws = current.week_start, idx = numbers.findIndex(r => r.week_start === ws);
+  const ly = (() => { const t = new Date(ws + 'T12:00:00'); t.setDate(t.getDate() - 364); return rowFor(t.toISOString().slice(0, 10)); })();
+  const typ = key => { const prev = numbers.slice(Math.max(0, idx - 8), idx).map(r => r[key]).filter(v => v != null).map(Number).sort((a, b) => a - b); return prev.length ? prev[Math.floor(prev.length / 2)] : null; };
+  const chg = (a, b, k) => { if (a == null || b == null) return ''; const d = Number(a) - Number(b), mm = METRICS[k];
+    if (Math.abs(d) < 1e-9) return '<br><span class="delta flat">same</span>'; const cls = (d > 0 ? 'up' : 'down') === mm.good ? 'good' : 'bad';
+    return `<br><span class="delta ${cls}">${d > 0 ? '▲' : '▼'} ${mm.fmt === short ? short(Math.abs(d)) : mm.full(Math.abs(d))}</span>`; };
+  const cmpRows = ['arr', 'nrr', 'cash', 'overdue', 'leads', 'demo_within_hour', 'won_value', 'pipeline', 'tickets', 'sla', 'csat'].map(k => {
+    const mm = METRICS[k], now = numbers[idx] && numbers[idx][k], lw = numbers[idx - 1] && numbers[idx - 1][k], lyv = ly && ly[k], ty = typ(k);
+    const f = v => v == null ? '<span class="muted">n/a</span>' : mm.full(Number(v));
+    return [esc(mm.label), `<b>${f(now)}</b>`, f(lw) + chg(now, lw, k), f(lyv) + chg(now, lyv, k), f(ty) + chg(now, ty, k)]; });
+  const months = [...new Set(numbers.map(r => r.week_start.slice(0, 7)))];
+  const mopt = sel => months.map(x => `<option value="${x}" ${sel === x ? 'selected' : ''}>${new Date(x + '-01T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</option>`).join('');
+  const plabel = x => x.includes('Q') ? x.replace('-', ' ') : x.length === 7 ? new Date(x + '-01T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Week of ' + dayY(x);
+  return `<div class="card"><h3>Trend explorer</h3>
+    <div class="toolbar">
+      <select id="h-metric">${opts}</select>
+      <div class="seg">${[['week', 'Weekly'], ['month', 'Monthly'], ['quarter', 'Quarterly']].map(([v, l]) => `<button class="grain ${hist.grain === v ? 'on' : ''}" data-g="${v}">${l}</button>`).join('')}</div>
+      <span class="muted small">From</span><select id="h-from">${mopt(hist.from)}</select><span class="muted small">to</span><select id="h-to">${mopt(hist.to)}</select>
+      <span class="muted small">${hist.grain === 'week' ? 'one point per week' : 'each point is the ' + aggWord}</span>
+    </div><div class="chart tall"><canvas id="ch-hist"></canvas></div></div>
+  <div class="grid mt" style="grid-template-columns: 1.4fr 1fr">
+    <div class="card"><h3>Compare periods <span class="hint">week of ${day(ws)}</span></h3>
+      ${tbl(['Metric', 'This week', 'Last week', 'Same week last year', 'Typical week'], cmpRows)}
+      <p class="muted small">Typical week is the middle value of the 8 weeks before this one. Same week last year is 52 weeks earlier.</p></div>
+    <div class="card"><h3>${{ week: 'Weekly', month: 'Monthly', quarter: 'Quarterly' }[hist.grain]} values <span class="hint">${esc(m.label)}</span></h3>
+      <div style="max-height:520px;overflow:auto">${tbl(['Period', 'Value '], data.slice().reverse().map(p => [plabel(p.x), p.y == null ? '<span class="muted">n/a</span>' : m.full(p.y)]))}</div></div>
+  </div>`;
+}
+function postHistory() {
+  const m = METRICS[hist.metric], data = aggregate(hist.metric, hist.grain, hist.from, hist.to);
+  if (m.agg === 'sum' && hist.grain !== 'week') barChart('ch-hist', labelsFor(data), [{ label: m.label, data: data.map(p => p.y), backgroundColor: C.navy }], m.fmt);
+  else lineChart('ch-hist', data, m.fmt, C.navy, { goal: m.goal, axis: true, fill: true });
+  $('h-metric').onchange = e => { hist.metric = e.target.value; render(); };
+  $('h-from').onchange = e => { hist.from = e.target.value; render(); };
+  $('h-to').onchange = e => { hist.to = e.target.value; render(); };
+  document.querySelectorAll('.grain').forEach(b => b.onclick = () => { hist.grain = b.dataset.g; render(); });
 }
 
-function goalsBlock(w) {
-  if (!w.goals) return '';
-  return `<div class="goals">${w.goals.map(g => `<div class="goal ${g.status === 'met' ? 'met' : g.status === 'not met' ? 'notmet' : ''}">
-    <div class="gl">${esc(g.label)}</div><div class="gc">${esc(g.current)}</div>
-    <div class="gg">Goal: ${esc(g.goal)}</div><div class="gs">${g.status === 'met' ? 'On goal' : g.status === 'not met' ? 'Not on goal' : 'No data'}${g.note ? ' · ' + esc(g.note) : ''}</div></div>`).join('')}</div>`;
+function pageSources() {
+  const last = runs[0], sys = [...new Set(sources.map(s => s.system))], passed = checks.filter(c => c.ok).length;
+  return `<div class="note">Challenge build: each dataset below is loaded from the Ledgerline data room exports (data as of Oct 31, 2026). In production the scheduled job pulls the same datasets from each system's API at the start of every run.</div>
+  <div class="card mt"><h3>How the digest is made each Monday</h3><div class="flow">
+    <div class="step"><b>Source systems</b><span>${sys.map(esc).join(' · ')}</span></div><div class="arrow">→</div>
+    <div class="step"><b>Scheduled job</b><span>GitHub Actions: daily data sync, Monday 6:00 AM digest, or run by hand</span></div><div class="arrow">→</div>
+    <div class="step"><b>Supabase database</b><span>${sources.reduce((a, s) => a + s.records, 0).toLocaleString()} records</span></div><div class="arrow">→</div>
+    <div class="step"><b>Digest engine (code)</b><span>Numbers, drivers, flags and ${checks.length} checks against source reports</span></div><div class="arrow">→</div>
+    <div class="step ai"><b>Claude</b><span>Writes the five changes from computed facts only</span></div><div class="arrow">→</div>
+    <div class="step person"><b>COO review</b><span>Edits, approves, posts to Slack</span></div></div></div>
+  <div class="grid g4 mt">
+    <div class="tile"><div class="lbl">Data as of</div><div class="num">${last ? dayY(last.data_as_of) : 'n/a'}</div><div class="sub">newest records in the exports</div></div>
+    <div class="tile"><div class="lbl">Last refreshed</div><div class="num" style="font-size:20px">${last ? fmtDT(new Date(last.run_at)) : 'n/a'}</div><div class="sub">${last ? esc(last.trigger) : ''}</div></div>
+    <div class="tile"><div class="lbl">Next scheduled run</div><div class="num" style="font-size:20px">${fmtDT(nextRun())}</div><div class="sub">GitHub Actions</div></div>
+    <div class="tile"><div class="lbl">Checks against source reports</div><div class="num">${passed} of ${checks.length}</div><div class="sub">pass · details below</div></div>
+  </div>
+  <div class="card mt"><h3>Datasets</h3>${tbl(['System', 'Dataset', 'Used for', 'Records ', 'Oldest', 'Newest', 'Refreshed', 'Status'],
+    sources.map(s => [`<span class="sys">${esc(s.system)}</span>`, esc(s.dataset), esc(s.used_for), s.records.toLocaleString(), s.oldest_record ? `<span style="white-space:nowrap">${s.oldest_record.length === 7 ? s.oldest_record : dayY(s.oldest_record)}</span>` : '',
+      s.newest_record ? `<span style="white-space:nowrap">${s.newest_record.length === 7 ? s.newest_record : dayY(s.newest_record)}</span>` : '',
+      s.refreshed_at ? fmtDT(new Date(s.refreshed_at)) : '', `<span class="status ${s.status === 'Current' ? 'ok' : 'bad'}">${esc(s.status)}</span>`]))}</div>
+  <div class="grid mt" style="grid-template-columns: 1fr 1.7fr">
+    <div class="card"><h3>Run history</h3>${tbl(['Run', 'Trigger', 'Weeks ', 'Checks '], runs.slice(0, 12).map(r => [fmtDT(new Date(r.run_at)), esc(r.trigger), r.weeks_built, `${r.checks_passed} of ${r.checks_total}`]))}</div>
+    <div class="card"><h3>Numbers checks <span class="hint">rebuilt from records, then tied to the reports finance and support already trust</span></h3>
+      <div style="max-height:440px;overflow:auto">${tbl(['', 'Check', 'Period', 'Source report', 'Digest', 'Note'], checks.map(c => [
+        `<span class="status ${c.level === 'ok' ? 'ok' : c.level === 'warn' ? 'warn' : 'bad'}">${c.level === 'ok' ? 'Ties' : c.level === 'warn' ? 'Review' : 'Off'}</span>`,
+        esc(c.check_name), esc(c.period), esc(c.source_value), esc(c.digest_value), `<span class="muted">${esc(c.note)}</span>`]))}</div></div>
+  </div>`;
 }
 
-function summaryText(row) {
-  if (row.edited_summary) return row.edited_summary;
-  const s = row.summary, w = row.payload;
-  if (!s) return '';
-  return [`*Monday Digest, week of ${day(w.week_start)}*`, s.headline, '', '*What changed and why*',
-    ...s.changes.map(c => `• ${c.text}${c.owner ? ' (' + c.owner.split(',')[0] + ')' : ''}`), '', '*Needs attention*',
-    ...s.needs_attention.map(x => typeof x === 'string' ? `• ${x}` : `• ${x.text}${x.owner ? ' (' + x.owner.split(',')[0] + ')' : ''}`),
-    ...((s.not_explained || []).length ? ['', '*Not explained by the data*', ...s.not_explained.map(x => `• ${x}`)] : []),
-    '', `Full digest: ${location.origin}${location.pathname}?week=${w.week_start}`].join('\n');
-}
+const PAGE = { overview: [pageOverview, postOverview], revenue: [pageRevenue, postRevenue], cash: [pageCash, postCash], sales: [pageSales, postSales],
+  support: [pageSupport, postSupport], digest: [pageDigest, null], history: [pageHistory, postHistory], sources: [pageSources, null] };
 
-function render(row) {
+function render() {
   charts.forEach(c => c.destroy()); charts = [];
-  current = row; const w = row.payload;
-  statusPill.textContent = row.status === 'approved' ? 'Approved' : 'Draft';
-  statusPill.className = 'pill ' + (row.status === 'approved' ? 'approved' : 'draft');
-  const checkRows = checks.map(c => `<tr><td class="${c.level}">${c.level === 'ok' ? '✓' : c.level === 'warn' ? '!' : '✗'}</td>
-    <td>${esc(c.check_name)}</td><td>${esc(c.period)}</td><td>${esc(c.source_value)}</td><td>${esc(c.digest_value)}</td><td class="muted">${esc(c.note)}</td></tr>`).join('');
-  const rangeBar = `<div class="range"><span class="muted">Charts show</span>
-    ${[[12, '12 weeks'], [52, '1 year'], [0, 'All since 2023']].map(([v, l]) => `<button class="btn rng ${range === v ? 'on' : ''}" data-r="${v}">${l}</button>`).join('')}</div>`;
-  app.innerHTML = summaryBlock(row) + goalsBlock(w) + rangeBar + `<div class="grid">${metricCards(w)}</div>
-    <h2 class="section-title">Numbers check</h2>
-    <div class="card"><p class="muted" style="margin-top:0">Every digest number is rebuilt from source records, then checked against the reports Ledgerline already trusts.</p>
-      <table><thead><tr><th></th><th>Check</th><th>Period</th><th>Source report</th><th>Digest</th><th>Note</th></tr></thead><tbody>${checkRows}</tbody></table></div>
-    <h2 class="section-title">How this works</h2>
-    <div class="how">
-      <div class="card"><h4>Code works out the numbers</h4><p class="muted">Every figure, driver and flag comes from the source records: contracts, invoices, payments, leads, deals and tickets. No AI is involved in any number.</p></div>
-      <div class="card"><h4>AI drafts the words</h4><p class="muted">Claude writes the summary from the computed facts only. Any number it writes that is not in the facts is marked in red. Ticket text never goes to the AI: the support policy requires a data processing agreement first.</p></div>
-      <div class="card"><h4>The COO decides</h4><p class="muted">Nothing is sent until the COO approves. Right and Wrong marks on each line are saved so explanations can be tuned. Actions stay with the leadership team.</p></div>
-    </div>`;
-  const ws = w.week_start, S = k => seriesFor(k, ws);
-  barChart('c-arr-parts', w.metrics.arr.parts.map(p => p[0]), w.metrics.arr.parts.map(p => p[1]), short);
-  lineChart('c-cash', S('cash'), short);
-  lineChart('c-overdue', S('overdue'), short, '#b42318');
-  lineChart('c-demo', S('demo_within_hour'), v => v == null ? '' : Math.round(v) + '%', '#b54708');
-  lineChart('c-nrr', S('nrr'), v => v == null ? '' : n1(v) + '%', '#1f7a4d');
-  lineChart('c-won', S('won_value'), short, '#1f7a4d');
-  lineChart('c-sla', S('sla'), v => v == null ? '' : Math.round(v) + '%', '#6941c6');
-  document.querySelectorAll('.rng').forEach(b => b.onclick = () => { range = Number(b.dataset.r); render(current); });
-  wireActions(row);
+  if (!PAGE[route]) route = 'overview';
+  const w = current.payload;
+  $('title').textContent = PAGES.find(p => p[0] === route)[1];
+  const st = current.status === 'approved' ? ['approved', 'Approved'] : current.summary ? ['draft', 'Draft · awaiting review'] : ['none', 'Computed only'];
+  $('status').className = 'pill ' + st[0]; $('status').textContent = st[1];
+  renderNav();
+  const [page, post] = PAGE[route];
+  app.innerHTML = page(w);
+  if (post) post();
+  document.querySelectorAll('.rng').forEach(b => b.onclick = () => { range = Number(b.dataset.r); render(); });
+  if (route === 'digest') wireDigest();
 }
 
-function wireActions(row) {
-  document.querySelectorAll('.fb').forEach(span => {
-    span.querySelectorAll('button').forEach(b => b.onclick = async () => {
-      const verdict = b.classList.contains('right') ? 'right' : 'wrong';
-      let note = null; if (verdict === 'wrong') note = prompt('What is wrong with this line? (optional)');
-      const { error } = await db.from('digest_feedback').insert({ week_start: row.week_start, item: span.dataset.key, verdict, note });
-      if (error) return toast('Could not save: ' + error.message);
-      span.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); toast('Feedback saved');
-    });
-  });
-  const edit = document.getElementById('btn-edit'); if (!edit) return;
-  edit.onclick = () => { const ed = document.getElementById('editor'); ed.style.display = 'block';
-    document.getElementById('edit-text').value = summaryText(row); edit.style.display = 'none'; };
-  document.getElementById('btn-copy').onclick = async () => {
-    const box = document.getElementById('edit-text'); const txt = box && box.offsetParent ? box.value : summaryText(row);
-    await navigator.clipboard.writeText(txt); toast('Copied. Paste into Slack');
-  };
-  document.getElementById('btn-approve').onclick = async () => {
-    if (row.summary && row.summary.unverified_count && !confirm('Some numbers are marked to check. Approve anyway?')) return;
-    const box = document.getElementById('edit-text'); const edited = box && box.offsetParent ? box.value : null;
-    const note = document.getElementById('note') ? document.getElementById('note').value || null : null;
-    const patch = { status: 'approved', reviewed_at: new Date().toISOString(), edited_summary: edited, reviewer_note: note };
-    const { error } = await db.from('digests').update(patch).eq('week_start', row.week_start);
+// ---------- digest actions ----------
+function slackText() {
+  if (current.edited_summary) return current.edited_summary;
+  const s = current.summary, w = current.payload, own = x => x.owner ? ` (${x.owner.split(',')[0]})` : '';
+  return [`*Ledgerline Monday Digest, week of ${day(w.week_start)}*`, s.headline, '', '*What changed*', ...s.changes.map(c => `• ${c.text}${own(c)}`),
+    '', '*Needs attention*', ...s.needs_attention.map(x => `• ${typeof x === 'string' ? x : x.text}${own(x)}`),
+    '', `Full digest: ${location.origin}${location.pathname}?week=${w.week_start}#overview`].join('\n');
+}
+function wireDigest() {
+  document.querySelectorAll('.fb').forEach(span => span.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const verdict = b.classList.contains('right') ? 'right' : 'wrong';
+    const note = verdict === 'wrong' ? prompt('What is wrong with this line? (optional)') : null;
+    const { error } = await db.from('digest_feedback').insert({ week_start: current.week_start, item: span.dataset.key, verdict, note });
+    if (error) return toast('Could not save: ' + error.message);
+    span.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); toast('Feedback saved');
+  }));
+  const edit = $('btn-edit'); if (!edit) return;
+  edit.onclick = () => { $('editor').style.display = 'block'; $('edit-text').value = slackText(); edit.style.display = 'none'; };
+  $('btn-copy').onclick = async () => { const box = $('edit-text'); await navigator.clipboard.writeText(box && box.offsetParent ? box.value : slackText()); toast('Copied. Paste into Slack'); };
+  $('btn-approve').onclick = async () => {
+    if (current.summary.unverified_count && !confirm('Some numbers are marked to check. Approve anyway?')) return;
+    const box = $('edit-text');
+    const patch = { status: 'approved', reviewed_at: new Date().toISOString(), edited_summary: box && box.offsetParent ? box.value : null, reviewer_note: $('note') ? $('note').value || null : null };
+    const { error } = await db.from('digests').update(patch).eq('week_start', current.week_start);
     if (error) return toast('Could not approve: ' + error.message);
-    Object.assign(row, patch); render(row); toast('Approved');
+    Object.assign(current, patch); const li = weekList.find(x => x.week_start === current.week_start); if (li) li.status = 'approved';
+    fillWeeks(); render(); toast('Approved');
   };
 }
 
+// ---------- loading ----------
+function fillWeeks() {
+  const years = [...new Set(weekList.map(r => r.week_start.slice(0, 4)))];
+  weekSel.innerHTML = years.map(y => `<optgroup label="${y}">${weekList.filter(r => r.week_start.startsWith(y)).map(r =>
+    `<option value="${r.week_start}">Week of ${day(r.week_start)}${r.status === 'approved' ? ' ✓' : r.summary_written_at ? ' · draft' : ''}</option>`).join('')}</optgroup>`).join('');
+  if (current) weekSel.value = current.week_start;
+}
 async function loadWeek(ws) {
   const { data, error } = await db.from('digests').select('*').eq('week_start', ws).single();
   if (error) { app.innerHTML = `<div class="err">Could not read the digest: ${esc(error.message)}</div>`; return; }
-  const i = digests.findIndex(d => d.week_start === ws); if (i >= 0) digests[i] = { ...digests[i], ...data };
-  render(data);
+  current = data; weekSel.value = ws;
+  try { const u = new URL(location.href); u.searchParams.set('week', ws); history.replaceState(null, '', u); } catch (e) {}
+  render();
 }
+function step(dir) { const i = weekList.findIndex(r => r.week_start === current.week_start), j = i - dir; if (j >= 0 && j < weekList.length) loadWeek(weekList[j].week_start); }
 
 async function start() {
-  if (!window.APP_CONFIG || APP_CONFIG.SUPABASE_URL.includes('YOUR-')) {
-    app.innerHTML = '<div class="err">Fill in web/config.js with your Supabase project URL and publishable key.</div>'; return; }
+  if (!window.APP_CONFIG || APP_CONFIG.SUPABASE_URL.includes('YOUR-')) { app.innerHTML = '<div class="err">Fill in web/config.js with your Supabase project URL and publishable key.</div>'; return; }
   db = supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
-  const [d, c, n] = await Promise.all([
+  const [d, c, n, s, r] = await Promise.all([
     db.from('digests').select('week_start,status,summary_written_at').order('week_start', { ascending: false }),
     db.from('numbers_checks').select('*').order('id'),
-    db.from('weekly_numbers').select('*').order('week_start')]);
+    db.from('weekly_numbers').select('*').order('week_start'),
+    db.from('sources').select('*').order('id'),
+    db.from('pipeline_runs').select('*').order('run_at', { ascending: false }).limit(20)]);
   if (d.error) { app.innerHTML = `<div class="err">Could not read digests: ${esc(d.error.message)}. Run scripts/build_digests.py first.</div>`; return; }
-  digests = d.data; checks = c.data || []; numbers = n.data || [];
-  if (!digests.length) { app.innerHTML = '<div class="err">No digests yet. Run scripts/build_digests.py.</div>'; return; }
-  const years = [...new Set(digests.map(r => r.week_start.slice(0, 4)))];
-  weekSel.innerHTML = years.map(y => `<optgroup label="${y}">${digests.filter(r => r.week_start.startsWith(y)).map(r =>
-    `<option value="${r.week_start}">${day(r.week_start)}${r.status === 'approved' ? ' ✓ approved' : r.summary_written_at ? ' · AI draft' : ''}</option>`).join('')}</optgroup>`).join('');
-  const want = new URLSearchParams(location.search).get('week');
-  const first = digests.find(r => r.week_start === want) || digests[0];
-  weekSel.value = first.week_start; await loadWeek(first.week_start);
-  weekSel.onchange = () => { history.replaceState(null, '', '?week=' + weekSel.value); loadWeek(weekSel.value); };
+  weekList = d.data; checks = c.data || []; numbers = n.data || []; sources = s.data || []; runs = r.data || [];
+  if (!weekList.length) { app.innerHTML = '<div class="err">No digests yet. Run scripts/build_digests.py.</div>'; return; }
+  route = (location.hash || '#overview').slice(1) || 'overview';
+  renderFresh(); fillWeeks();
+  const want = new URL(location.href).searchParams.get('week');
+  await loadWeek((weekList.find(x => x.week_start === want) || weekList[0]).week_start);
+  weekSel.onchange = () => loadWeek(weekSel.value);
+  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+  window.onhashchange = () => { route = location.hash.slice(1) || 'overview'; render(); window.scrollTo(0, 0); };
 }
 start();
 </script>

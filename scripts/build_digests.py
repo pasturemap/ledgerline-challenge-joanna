@@ -9,6 +9,7 @@ already saved for a week are kept.
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -16,8 +17,24 @@ import pandas as pd
 from sqlalchemy import text
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from digest_engine import build_all, weekly_numbers  # noqa: E402
+from digest_engine import SERIES, build_all, weekly_numbers  # noqa: E402
 from load_csvs import get_engine  # noqa: E402
+from digest_engine import AS_OF  # noqa: E402
+
+# Production system each dataset comes from. For the challenge they are loaded from data room exports.
+SOURCES = [
+    ("Contracts (DocuSign and billing)", "contracts", "contracts", "term_start", "ARR, retention, new and lost customers"),
+    ("Contracts (DocuSign and billing)", "customers", "customers", "signup_date", "Customer names, plans, account managers"),
+    ("QuickBooks Online", "invoices", "invoices", "issue_date", "Overdue invoices, collections"),
+    ("QuickBooks Online", "AR aging report", "ar_aging", "issue_date", "Overdue check (must tie)"),
+    ("Stripe and bank", "payments", "payments", "received_date", "Cash collected, unmatched payments"),
+    ("HubSpot", "leads", "leads", "created_at", "Leads, demo response time"),
+    ("HubSpot", "deals", "opportunities", "created_date", "Pipeline, bookings, losses"),
+    ("Zendesk", "tickets", "tickets", "created_at", "Tickets, response target, satisfaction, topics"),
+    ("Zendesk", "monthly support report", "tickets_monthly", "month", "Support check (must tie), history before July 2026"),
+    ("Finance", "monthly ARR bridge", "arr_movements_monthly", "month", "ARR and retention check (must tie)"),
+]
+DAILY = {"payments", "leads", "tickets"}
 
 TABLES = ["contracts", "customers", "invoices", "payments", "ar_aging", "arr_movements_monthly",
           "leads", "opportunities", "tickets", "tickets_monthly"]
@@ -41,12 +58,24 @@ create table if not exists public.numbers_checks (
     check_name text, period text, source_value text, digest_value text,
     ok boolean, level text, note text, checked_at timestamptz
 );
-create table if not exists public.weekly_numbers (
-    week_start date primary key,
-    arr numeric, arr_change numeric, cash numeric, overdue numeric, leads numeric, lead_reply numeric,
-    pipeline numeric, won_value numeric, tickets numeric, sla numeric, csat numeric, ent_missed numeric,
-    nrr numeric, demo_within_hour numeric, backlog numeric
+drop table if exists public.weekly_numbers;
+create table public.weekly_numbers (week_start date primary key, __COLS__);
+create table if not exists public.sources (
+    id serial primary key, system text, dataset text, used_for text, records integer,
+    oldest_record text, newest_record text, refreshed_at timestamptz, status text
 );
+alter table public.sources enable row level security;
+drop policy if exists "public read" on public.sources;
+create policy "public read" on public.sources for select to anon, authenticated using (true);
+grant select on public.sources to anon, authenticated;
+create table if not exists public.pipeline_runs (
+    id bigserial primary key, run_at timestamptz, trigger text, weeks_built integer,
+    checks_passed integer, checks_total integer, data_as_of text
+);
+alter table public.pipeline_runs enable row level security;
+drop policy if exists "public read" on public.pipeline_runs;
+create policy "public read" on public.pipeline_runs for select to anon, authenticated using (true);
+grant select on public.pipeline_runs to anon, authenticated;
 alter table public.weekly_numbers enable row level security;
 drop policy if exists "public read" on public.weekly_numbers;
 create policy "public read" on public.weekly_numbers for select to anon, authenticated using (true);
@@ -92,7 +121,8 @@ def main():
 
     now = pd.Timestamp.now(tz="UTC")
     with engine.begin() as conn:
-        for stmt in [s for s in SCHEMA.split(";") if s.strip()]:
+        schema = SCHEMA.replace("__COLS__", ", ".join(f"{k} numeric" for k in SERIES))
+        for stmt in [s for s in schema.split(";") if s.strip()]:
             conn.execute(text(stmt))
         for w in weeks:
             conn.execute(text("""
@@ -113,6 +143,27 @@ def main():
                 values (:c, :p, :s, :d, :ok, :lv, :n, :t)
             """), {"c": c["check"], "p": c["period"], "s": c["source"], "d": c["digest"], "ok": c["ok"],
                    "lv": c.get("level", "ok" if c["ok"] else "fail"), "n": c["note"], "t": now})
+
+        # Where each number comes from: production system, dataset, how current it is
+        conn.execute(text("delete from public.sources"))
+        for system, dataset, table, col, used in SOURCES:
+            df = raw[table]
+            vals = pd.to_datetime(df[col], errors="coerce") if col else None
+            newest = None if vals is None else vals.max()
+            stale = newest is not None and (AS_OF.normalize() - newest.normalize()).days > 2 and table in DAILY
+            conn.execute(text("""
+                insert into public.sources (system, dataset, used_for, records, oldest_record, newest_record, refreshed_at, status)
+                values (:s, :d, :u, :n, :o, :w, :t, :st)
+            """), {"s": system, "d": dataset, "u": used, "n": len(df),
+                   "o": None if vals is None else vals.min().strftime("%Y-%m-%d"),
+                   "w": None if vals is None else newest.strftime("%Y-%m-%d"), "t": now,
+                   "st": "Stale" if stale else "Current"})
+        passed_n = sum(1 for c in checks if c["ok"])
+        conn.execute(text("""
+            insert into public.pipeline_runs (run_at, trigger, weeks_built, checks_passed, checks_total, data_as_of)
+            values (:t, :g, :w, :p, :c, :a)
+        """), {"t": now, "g": "Scheduled (GitHub Actions)" if os.getenv("GITHUB_ACTIONS") else "Manual run",
+               "w": len(weeks), "p": passed_n, "c": len(checks), "a": AS_OF.strftime("%Y-%m-%d")})
 
     passed = sum(1 for c in checks if c["ok"])
     print(f"Built {len(weeks)} weekly digests ({weeks[0]['week_start']} to {weeks[-1]['week_start']}).")

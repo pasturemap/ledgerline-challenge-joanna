@@ -2,7 +2,7 @@ name: Monday digest
 
 on:
   schedule:
-    - cron: "0 11 * * 1"   # Mondays 11:00 UTC: 6am Central in winter, 5am in summer
+    - cron: "0 12 * * 1"   # Mondays 12:00 UTC: 6am Central in winter, 7am in summer
   workflow_dispatch:        # lets you run it by hand from the Actions tab
 
 jobs:

@@ -469,6 +469,17 @@ SERIES = {
     "nrr": lambda w: w["metrics"]["retention"]["value"],
     "demo_within_hour": lambda w: w["metrics"]["leads"]["demo_within_hour_pct"],
     "backlog": lambda w: w["metrics"]["support"]["open_at_week_end"],
+    "customers": lambda w: w["metrics"]["customers"]["value"],
+    "new_arr": lambda w: dict(w["metrics"]["arr"]["parts"])["New"],
+    "expansion_arr": lambda w: dict(w["metrics"]["arr"]["parts"])["Expansion"],
+    "contraction_arr": lambda w: dict(w["metrics"]["arr"]["parts"])["Contraction"],
+    "lost_arr": lambda w: dict(w["metrics"]["arr"]["parts"])["Lost"],
+    "demo_requests": lambda w: w["metrics"]["leads"]["demo_requests"],
+    "ent_within_hour": lambda w: w["metrics"]["support"]["enterprise_within_hour_pct"],
+    "unmatched_cash": lambda w: w["metrics"]["cash"]["unapplied_amount"],
+    "likely_paid": lambda w: w["metrics"]["overdue"]["likely_already_paid"],
+    "customers_lost": lambda w: w["metrics"]["customers"]["lost"],
+    "customers_won": lambda w: w["metrics"]["customers"]["won"],
 }
 
 

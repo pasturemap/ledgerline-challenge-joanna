@@ -434,8 +434,7 @@ function tile(key, opts = {}) {
   const m = METRICS[key];
   const v = opts.value !== undefined ? opts.value : nowVal(key), p = opts.prior !== undefined ? opts.prior : prevVal(key);
   const vn = v == null ? null : Number(v), pn = p == null ? null : Number(p);
-  let goalTone = '';
-  if (m.goal != null && vn != null) { const met = m.good === 'down' ? vn <= m.goal : vn >= m.goal; goalTone = `<div class="goalbar" style="background:${met ? C.navy : C.coral}"></div>`; }
+  const goalTone = '';   // goal status is shown in the Goals card, not as a bar on the tile
   const dfmt = m.fmt === short ? usd : m.full;
   const dk = defFor(key).slice(-1)[0], cutNow = dk && fwd(dk) && mondayOf(dk.effective_date) === current.week_start;
   return `<div class="tile" onclick="location.hash='${opts.link || route}'">${goalTone}

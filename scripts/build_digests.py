@@ -91,6 +91,18 @@ alter table public.weekly_numbers enable row level security;
 drop policy if exists "public read" on public.weekly_numbers;
 create policy "public read" on public.weekly_numbers for select to authenticated using (public.is_allowed());
 grant select on public.weekly_numbers to authenticated;
+create table if not exists public.dispute_tracking (
+    id bigserial primary key, customer_id text, customer text, owner text, due_date date, status text,
+    note text, set_by text, created_at timestamptz default now()
+);
+alter table public.dispute_tracking enable row level security;
+drop policy if exists "approved read" on public.dispute_tracking;
+create policy "approved read" on public.dispute_tracking for select to authenticated using (public.is_allowed());
+drop policy if exists "approved insert" on public.dispute_tracking;
+create policy "approved insert" on public.dispute_tracking for insert to authenticated with check (public.is_allowed());
+grant select, insert on public.dispute_tracking to authenticated;
+grant usage, select on sequence public.dispute_tracking_id_seq to authenticated;
+revoke all on public.dispute_tracking from anon;
 create table if not exists public.match_overrides (
     id bigserial primary key, payment_id text, invoice_id text, decided_by text, note text,
     created_at timestamptz default now()
@@ -201,7 +213,7 @@ def main():
         schema = SCHEMA.replace("__COLS__", ", ".join(f"{k} numeric" for k in SERIES))
         for stmt in [s for s in schema.split(";") if s.strip()]:
             conn.execute(text(stmt))
-    raw = {t: pd.read_sql(f'select * from public."{t}"', engine) for t in TABLES + ["match_overrides"]}
+    raw = {t: pd.read_sql(f'select * from public."{t}"', engine) for t in TABLES + ["match_overrides", "dispute_tracking"]}
     cf = Path(__file__).resolve().parent.parent / "definitions" / "changes.csv"
     if cf.exists():
         dfc = pd.read_csv(cf, dtype=str).fillna("")

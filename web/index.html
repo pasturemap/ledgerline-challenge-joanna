@@ -206,7 +206,7 @@ Chart.defaults.color = '#6B7480';
 const C = { navy: '#304659', coral: '#F54D46', teal: '#5D7489', mint: '#8FA3B5', amber: '#F28C87', grey: '#B7BEC6', purple: '#3E5A73', lilac: '#C3CDD6' };
 const $ = id => document.getElementById(id);
 const app = $('app'), weekSel = $('week');
-let feedback = [];
+let feedback = [], disputes = [];
 let db, weekList = [], numbers = [], checks = [], sources = [], runs = [], overrides = [], settings = {}, defs = [], current = null, charts = [];
 // ---------- definition changes ----------
 // Each change says what changed, whether it is a new calculation or a new data source, whether history was
@@ -465,12 +465,12 @@ function goalsCard(w) {
   };
   // Overdue: money already received but not yet applied to the invoice is shown as a faded extension of the bar.
   const paid = (w.metrics && w.metrics.overdue && w.metrics.overdue.likely_already_paid) || 0;
-  const pend = g => g.metric === 'overdue' && g.status !== 'n/a' && paid > 0 ? Math.max(0, Math.min(1 - fill(g), paid / (633245 - 420000))) : 0;
+  const pend = () => 0;   // money received but not applied is not counted toward the goal
   return `<div class="card"><h3>Goals <span class="hint">set by the COO</span></h3>${w.goals.map(g => `<div class="goal">
     <div class="gtop"><span>${esc(g.label)}</span><span><b>${esc(g.current)}</b> <span class="muted">/ ${esc(g.goal)}</span></span></div>
     <div class="bar"><i class="${g.status === 'met' ? 'met' : ''}" style="width:${Math.round(fill(g) * 100)}%"></i>${pend(g) ? `<i class="pend" style="left:${Math.round(fill(g) * 100)}%;width:${Math.round(pend(g) * 100)}%"></i>` : ''}</div>
-    <div class="gnote">${g.status === 'met' ? 'On goal' : g.status === 'not met' ? 'Not on goal' : 'For reference'}${g.note ? ' · ' + esc(g.note) : ''}${pend(g)
-      ? ` · <span class="gkey"></span>${usd(paid)} already received, not yet applied (comes off when matches are confirmed) · <b>${usd(Number(String(g.current).replace(/[$,]/g, '')) - 420000 - paid)} still to collect</b>` : ''}</div></div>`).join('')}</div>`;
+    <div class="gnote">${g.status === 'met' ? 'On goal' : g.status === 'not met' ? 'Not on goal' : 'For reference'}${g.note ? ' · ' + esc(g.note) : ''}${g.metric === 'overdue' && g.status !== 'n/a' && paid > 0
+      ? ` · ${usd(paid)} of it is already received and clears when matched; not counted toward the goal` : ''}</div></div>`).join('')}</div>`;
 }
 
 // ---------- pages ----------
@@ -546,6 +546,7 @@ function pageCash(w) {
     <div class="card"><h3>Overdue invoices <span class="hint">goal $420,000 by Apr 30, 2027</span></h3><div class="chart"><canvas id="ch-overdue"></canvas></div></div>
     <div class="card"><h3>Cash collected by week</h3><div class="chart"><canvas id="ch-cash"></canvas></div></div>
   </div>
+  ${disputeCard(w)}
   ${overdueTickets(w)}
   ${cashPace(w)}
   ${matchReview()}
@@ -569,6 +570,33 @@ function overdueTickets(w) {
       x.oldest_days != null ? `${x.oldest_days} days<br><span class="small muted">${esc(x.bucket)}</span>` : '', esc(x.account_manager || ''),
       (x.tickets || (x.ticket_ids || []).map(id => ({ id }))).map(t => `<span class="tk"><b>${esc(t.id)}</b>${t.category || t.topic ? ' · ' + esc(t.category || t.topic) : ''}${t.open_days != null ? ' · open ' + t.open_days + 'd' : ''}${t.assignee ? ' · ' + esc(t.assignee.split(' ')[0]) : ''}</span>`).join(''),
       esc(x.why || '')]), 'None this week.')}</div>`;
+}
+const DSTATUS = [['open', 'Open'], ['resolution agreed', 'Resolution agreed'], ['credit note issued', 'Credit note issued'], ['paid', 'Paid']];
+const disputeFor = id => disputes.filter(x => x.customer_id === id).slice(-1)[0];
+function disputeCard(w) {
+  const rows = (w.metrics.overdue.with_open_tickets || []).filter(x => x.group === 'hold');
+  if (!rows.length) return '';
+  const view = x => { const d = disputeFor(x.customer_id); return d ? { ...x, owner: d.owner || x.owner, due: d.due_date ? String(d.due_date).slice(0, 10) : x.due, status: d.status || x.status } : x; };
+  const total = rows.reduce((a, x) => a + x.overdue, 0);
+  return `<div class="card mt"><div class="cardhead"><h3>Disputes <span class="hint">overdue invoices a support ticket disputes · each has an owner, a resolve-by date and a status that carries week to week · past-date disputes go to Needs attention</span></h3>${ownerChip('Dana Ruiz, VP Finance')}</div>
+    <p class="small muted" style="margin:0 0 8px">${rows.length} disputes · ${usd(total)}. The account manager owns each one, with the support agent on the ticket. Dates default to 10 working days after the dispute first appeared; Dana can change them.</p>
+    ${tbl(['Customer', 'Disputed ', 'Owner', 'Support agent', 'On hold since', 'Resolve by', 'Status', ''], rows.map(view).map(x => {
+      const late = x.status !== 'paid' && x.status !== 'credit note issued' && current.week_end > x.due;
+      return [`${esc(x.customer)}${x.top50 ? '<br><span class="status warn">Top 50: via account manager</span>' : ''}`, usd(x.overdue),
+        `<input class="d-owner" data-c="${esc(x.customer_id)}" value="${esc(x.owner || '')}" style="width:150px">`, esc(x.support_agent || ''),
+        x.on_hold_since ? day(x.on_hold_since) : '',
+        `<input type="date" class="d-due" data-c="${esc(x.customer_id)}" value="${esc(x.due || '')}">${late ? '<br><span class="status bad">Past date</span>' : ''}`,
+        `<select class="d-status" data-c="${esc(x.customer_id)}">${DSTATUS.map(([k, l]) => `<option value="${k}" ${x.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`,
+        `<button class="btn d-save" data-c="${esc(x.customer_id)}" data-n="${esc(x.customer)}" style="padding:4px 10px">Save</button>`]; }))}</div>`;
+}
+function wireDisputes() {
+  document.querySelectorAll('.d-save').forEach(b => b.onclick = async () => {
+    const c = b.dataset.c, val = cls => (document.querySelector(`.${cls}[data-c="${CSS.escape(c)}"]`) || {}).value;
+    const row = { customer_id: c, customer: b.dataset.n, owner: val('d-owner') || null, due_date: val('d-due') || null, status: val('d-status'), set_by: userEmail };
+    const { error } = await db.from('dispute_tracking').insert(row);
+    if (error) return toast('Could not save: ' + error.message);
+    disputes.push({ ...row, created_at: new Date().toISOString() }); render(); toast('Saved. The digest uses it from the next run');
+  });
 }
 function cashPace(w) {
   const c = w.metrics.cash, od = w.metrics.overdue, r = c.unmatched_count_range;
@@ -902,6 +930,7 @@ function render() {
   document.querySelectorAll('.rng').forEach(b => b.onclick = () => { range = Number(b.dataset.r); render(); });
   if (route === 'digest') wireDigest();
   if (route === 'sources' || route === 'cash') wireMatches();
+  if (route === 'cash') wireDisputes();
   document.querySelectorAll('.fixbtn').forEach(b => b.onclick = async () => {
     const patch = { status: 'fixed', resolved_at: new Date().toISOString() };
     const { error } = await db.from('digest_feedback').update(patch).eq('id', Number(b.dataset.id));
@@ -1000,7 +1029,7 @@ async function start() {
     $('so2').onclick = async () => { await db.auth.signOut(); location.reload(); };
     return;
   }
-  const [d, c, n, s, r, o, st, df, fbk] = await Promise.all([
+  const [d, c, n, s, r, o, st, df, fbk, dsp] = await Promise.all([
     db.from('digests').select('week_start,status,summary_written_at').order('week_start', { ascending: false }),
     db.from('numbers_checks').select('*').order('id'),
     db.from('weekly_numbers').select('*').order('week_start'),
@@ -1009,10 +1038,11 @@ async function start() {
     db.from('match_overrides').select('*').order('created_at'),
     db.from('app_settings').select('*'),
     db.from('definition_changes').select('*').order('effective_date'),
-    db.from('digest_feedback').select('*').order('created_at')]);
+    db.from('digest_feedback').select('*').order('created_at'),
+    db.from('dispute_tracking').select('*').order('created_at')]);
   if (d.error) { app.innerHTML = `<div class="err">Could not read digests: ${esc(d.error.message)}. Run scripts/build_digests.py first.</div>`; return; }
   weekList = d.data; checks = c.data || []; numbers = n.data || []; sources = s.data || []; runs = r.data || [];
-  overrides = (o && o.data) || []; defs = (df && df.data) || []; feedback = (fbk && fbk.data) || []; settings = Object.fromEntries(((st && st.data) || []).map(x => [x.key, x.value]));
+  overrides = (o && o.data) || []; defs = (df && df.data) || []; feedback = (fbk && fbk.data) || []; disputes = (dsp && dsp.data) || []; settings = Object.fromEntries(((st && st.data) || []).map(x => [x.key, x.value]));
   if (!weekList.length) { app.innerHTML = '<div class="err">No digests yet. Run scripts/build_digests.py.</div>'; return; }
   route = (location.hash || '#overview').slice(1) || 'overview';
   renderFresh(); fillWeeks();

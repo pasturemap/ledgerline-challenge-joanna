@@ -190,6 +190,8 @@ def prepare(t):
         d["articles"] = d["articles"].assign(last_updated=pd.to_datetime(d["articles"]["last_updated"], errors="coerce"))
     rel = d.get("releases")
     d["releases"] = rel.assign(released_on=pd.to_datetime(rel["released_on"], errors="coerce")) if rel is not None else None
+    dt = d.get("dispute_tracking")
+    d["disputes"] = {} if dt is None or not len(dt) else {r.customer_id: r for r in dt.sort_values("created_at").itertuples()}
     d["overrides"] = d.get("match_overrides", pd.DataFrame(columns=["payment_id", "invoice_id", "decided_by", "created_at"]))
     return d
 
@@ -457,7 +459,8 @@ def compute_week(d, ws):
         else:
             t0 = rows[0]
             group, why = "chase", f"Ticket {t0['id']} is not about billing ({t0['topic'] or t0['category'] or 'general question'})"
-        od_with_tickets.append({"customer": g.customer_name.iloc[0], "overdue": float(g.amount.sum()),
+        od_with_tickets.append({"customer_id": cid, "customer": g.customer_name.iloc[0], "overdue": float(g.amount.sum()),
+                                "support_agent": next((x["assignee"] for x in rows if x["names_invoice"]), rows[0]["assignee"]),
                                 "invoices": len(g), "oldest_days": oldest, "bucket": bucket(oldest),
                                 "account_manager": None if cust is None else cust.account_manager,
                                 "top50": bool(cid in d["top50"]),
@@ -744,6 +747,9 @@ SERIES = {
 }
 
 
+DISPUTES = {}
+
+
 def add_context(weeks):
     """Adds last-12-weeks series, the typical week (middle value of the previous 8)
     and plain-language flags the summary writer must cover."""
@@ -769,6 +775,23 @@ def add_context(weeks):
                 surges.append({"topic": t, "this_week": n, "typical": round(base, 1),
                                "why": w["metrics"]["support"].get("topic_detail", {}).get(t, [])})
         w["metrics"]["support"]["topic_surges"] = sorted(surges, key=lambda s: -s["this_week"])
+        # Disputes (customers in the hold group): owner, resolve-by date and status carried week to week
+        for x in w["metrics"]["overdue"]["with_open_tickets"]:
+            if x["group"] != "hold":
+                continue
+            since = w["week_start"]
+            for back in reversed(weeks[:i]):
+                if any(y["customer"] == x["customer"] and y["group"] == "hold" for y in back["metrics"]["overdue"].get("with_open_tickets", [])):
+                    since = back["week_start"]
+                else:
+                    break
+            default_due = str(np.busday_offset(np.datetime64(week_end(pd.Timestamp(since)).date()), 10, roll="forward"))
+            dec = DISPUTES.get(x.get("customer_id"))
+            x["on_hold_since"] = since
+            x["owner"] = (dec.owner if dec is not None and isinstance(dec.owner, str) and dec.owner else x.get("account_manager"))
+            x["due"] = (str(dec.due_date)[:10] if dec is not None and pd.notna(dec.due_date) else default_due)
+            x["status"] = (dec.status if dec is not None and isinstance(dec.status, str) and dec.status else "open")
+            x["past_due"] = bool(x["status"] not in ("paid", "credit note issued") and w["week_end"] > x["due"])
         counts = [p["metrics"]["cash"]["unapplied_count"] for p in prev]
         w["metrics"]["cash"]["unmatched_count_range"] = [min(counts), max(counts)] if counts else None
         yr = [h["metrics"]["leads"]["demo_within_hour_pct"] for h in weeks[max(0, i - 52):i]
@@ -891,6 +914,10 @@ def flags_for(w):
         t50 = od.get("ticket_top50", 0)
         add("overdue", f"{len(od['with_open_tickets'])} overdue customers have open support tickets. Recommended: " + "; ".join(x for x in parts if x) + "."
                        + (f" {t50} {'is a' if t50 == 1 else 'are'} top-50 account{'' if t50 == 1 else 's'}: through the account manager only." if t50 else ""))
+    late = [x for x in od.get("with_open_tickets", []) if x.get("past_due")]
+    if late:
+        add("overdue", f"{len(late)} dispute{'s are' if len(late) > 1 else ' is'} past the resolve-by date: "
+                       + ", ".join(f"{x['customer']} ({money(x['overdue'])}, {x['owner'].split(',')[0] if x.get('owner') else 'no owner'}, due {pd.Timestamp(x['due']):%b %d})" for x in late[:4]) + ".")
     c = m["cash"]
     if c["unmatched_over_5_days"] or od["likely_already_paid"] > 0:
         n = len(c["unmatched_over_5_days"])
@@ -1042,6 +1069,8 @@ def receipt_match_accuracy(d, weeks):
 def build_all(raw):
     d = prepare(raw)
     weeks_all = [compute_week(d, ws) for ws in week_starts(HISTORY_FROM)]
+    global DISPUTES
+    DISPUTES = d["disputes"]
     weeks_all = add_context(weeks_all)
     checks = numbers_checks(d, weeks_all)
     checks.append(receipt_match_accuracy(d, weeks_all))

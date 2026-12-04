@@ -1,0 +1,6 @@
+# Sign-off rules for changes. Replace the placeholders with each person's GitHub username.
+# Definition changes need the owner of the affected numbers; GitHub blocks the merge without their approval.
+/definitions/changes.csv      @vp-finance-username @coo-username
+/scripts/digest_engine.py     @maintainer-username
+/tests/baseline.json          @maintainer-username
+/access/allowed_users.csv     @coo-username

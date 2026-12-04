@@ -172,7 +172,16 @@ Chart.defaults.color = '#6B7480';
 const C = { navy: '#304659', coral: '#F54D46', teal: '#5D7489', mint: '#8FA3B5', amber: '#F28C87', grey: '#B7BEC6', purple: '#3E5A73', lilac: '#C3CDD6' };
 const $ = id => document.getElementById(id);
 const app = $('app'), weekSel = $('week');
-let db, weekList = [], numbers = [], checks = [], sources = [], runs = [], overrides = [], settings = {}, current = null, charts = [];
+let db, weekList = [], numbers = [], checks = [], sources = [], runs = [], overrides = [], settings = {}, defs = [], current = null, charts = [];
+// Signed-off definition changes that apply to this week: shown for four digests from the effective date.
+const activeDefs = () => defs.filter(d => d.status === 'approved' && d.effective_date && current &&
+  current.week_start >= new Date(new Date(d.effective_date + 'T12:00:00') - 7 * 864e5).toISOString().slice(0, 10) &&
+  current.week_start < new Date(new Date(d.effective_date + 'T12:00:00').getTime() + 28 * 864e5).toISOString().slice(0, 10));
+const defFor = key => defs.filter(d => d.status === 'approved' && current && d.effective_date <= current.week_end && (d.metrics || '').split(';').map(x => x.trim()).includes(key));
+function defBanner() {
+  const a = activeDefs(); if (!a.length) return '';
+  return a.map(d => `<div class="note" style="margin-bottom:14px"><b>Definition change, ${dayY(d.effective_date)}:</b> ${esc(d.from_now)} (previously: ${esc(d.today)}). ${esc(d.why.replace(/\.?$/, "."))} Signed off by ${esc(d.approver)}, ${esc(d.approver_role)}. Earlier weeks are restated under the new definition.</div>`).join('');
+}
 const aiOn = () => settings.ai_drafts === 'on';
 // The summary shown: the AI draft only when AI drafts are switched on; otherwise the computed summary written by code.
 const activeSummary = () => (aiOn() && current.summary) ? current.summary : (current.payload.computed_summary || null);
@@ -334,6 +343,7 @@ function tile(key, opts = {}) {
   return `<div class="tile" onclick="location.hash='${opts.link || route}'">${goalTone}
     <div class="lbl">${esc(opts.label || m.label)}</div><div class="num">${opts.big || m.full(vn)}</div>
     <div class="sub">${opts.sub != null ? opts.sub : delta(vn, pn, m.good, dfmt)}</div>
+    ${defFor(key).length ? `<div class="small" style="color:var(--warn);margin-top:3px">Definition changed ${day(defFor(key).slice(-1)[0].effective_date)} · restated</div>` : ''}
     <div class="spark"><canvas id="sp-${key}"></canvas></div></div>`;
 }
 function rangeBar() {
@@ -635,6 +645,10 @@ function pageSources() {
     sources.map(s => [`<span class="sys">${esc(s.system)}</span>`, esc(s.dataset), esc(s.used_for), s.records.toLocaleString(), s.oldest_record ? `<span style="white-space:nowrap">${s.oldest_record.length === 7 ? s.oldest_record : dayY(s.oldest_record)}</span>` : '',
       s.newest_record ? `<span style="white-space:nowrap">${s.newest_record.length === 7 ? s.newest_record : dayY(s.newest_record)}</span>` : '',
       `<span class="status ${s.status === 'Current' ? 'ok' : 'bad'}">${esc(s.status)}</span>`, `<span class="small muted">${esc(s.fix || '')}</span>`]))}</div>
+  <div class="card mt"><h3>Definition changes <span class="hint">every change to how a number is counted, who signed it off, and when</span></h3>
+    ${tbl(['Effective', 'Metrics', 'Today', 'From now on', 'Why', 'Signed off', 'Status'], defs.map(d => [d.effective_date ? dayY(d.effective_date) : '', esc(d.metrics.split(';').join(', ')), esc(d.today), esc(d.from_now), esc(d.why),
+      d.approved_on ? `${esc(d.approver)}, ${esc(d.approver_role)}<br><span class="small muted">${esc(d.approved_on)}</span>` : `<span class="muted">${esc(d.approver)} (pending)</span>`,
+      `<span class="status ${d.status === 'approved' ? 'ok' : 'warn'}">${esc(d.status)}</span>`]), 'No definition changes yet. Every number is counted as it was at launch.')}</div>
   <div class="grid mt" style="grid-template-columns: 1fr 1.7fr">
     <div class="card"><h3>Run history</h3>${tbl(['Run', 'Trigger', 'Weeks ', 'Checks '], runs.slice(0, 12).map(r => [fmtDT(new Date(r.run_at)), esc(r.trigger), r.weeks_built, `${r.checks_passed} of ${r.checks_total}`]))}</div>
     <div class="card"><h3>Numbers checks <span class="hint">rebuilt from records, then tied to the reports finance and support already trust</span></h3>
@@ -681,7 +695,7 @@ function render() {
   $('status').className = 'pill ' + st[0]; $('status').textContent = st[1];
   renderNav();
   const [page, post] = PAGE[route];
-  app.innerHTML = page(w);
+  app.innerHTML = defBanner() + page(w);
   if (post) post();
   document.querySelectorAll('.rng').forEach(b => b.onclick = () => { range = Number(b.dataset.r); render(); });
   if (route === 'digest') wireDigest();
@@ -747,17 +761,18 @@ async function start() {
     $('so2').onclick = async () => { await db.auth.signOut(); location.reload(); };
     return;
   }
-  const [d, c, n, s, r, o, st] = await Promise.all([
+  const [d, c, n, s, r, o, st, df] = await Promise.all([
     db.from('digests').select('week_start,status,summary_written_at').order('week_start', { ascending: false }),
     db.from('numbers_checks').select('*').order('id'),
     db.from('weekly_numbers').select('*').order('week_start'),
     db.from('sources').select('*').order('id'),
     db.from('pipeline_runs').select('*').order('run_at', { ascending: false }).limit(20),
     db.from('match_overrides').select('*').order('created_at'),
-    db.from('app_settings').select('*')]);
+    db.from('app_settings').select('*'),
+    db.from('definition_changes').select('*').order('effective_date')]);
   if (d.error) { app.innerHTML = `<div class="err">Could not read digests: ${esc(d.error.message)}. Run scripts/build_digests.py first.</div>`; return; }
   weekList = d.data; checks = c.data || []; numbers = n.data || []; sources = s.data || []; runs = r.data || [];
-  overrides = (o && o.data) || []; settings = Object.fromEntries(((st && st.data) || []).map(x => [x.key, x.value]));
+  overrides = (o && o.data) || []; defs = (df && df.data) || []; settings = Object.fromEntries(((st && st.data) || []).map(x => [x.key, x.value]));
   if (!weekList.length) { app.innerHTML = '<div class="err">No digests yet. Run scripts/build_digests.py.</div>'; return; }
   route = (location.hash || '#overview').slice(1) || 'overview';
   renderFresh(); fillWeeks();

@@ -26,6 +26,7 @@ from digest_engine import SERIES, build_all, weekly_numbers  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 BASELINE = ROOT / "tests" / "baseline.json"
+CHANGES = ROOT / "definitions" / "changes.csv"
 WEEKS = 4
 TABLES = ["contracts", "customers", "invoices", "payments", "ar_aging", "arr_movements_monthly",
           "leads", "opportunities", "tickets", "tickets_monthly"]
@@ -52,6 +53,13 @@ def snapshot():
     }
 
 
+def approved_changes():
+    if not CHANGES.exists():
+        return pd.DataFrame(columns=["id", "metrics", "status", "approved_on", "approver"])
+    df = pd.read_csv(CHANGES, dtype=str).fillna("")
+    return df[(df.status.str.lower() == "approved") & (df.approved_on.str.strip() != "") & (df.approver.str.strip() != "")]
+
+
 def same(a, b):
     if a is None or b is None:
         return a is None and b is None
@@ -60,8 +68,10 @@ def same(a, b):
 
 def main():
     current = snapshot()
+    ok_changes = approved_changes()
     if "--save-baseline" in sys.argv:
         BASELINE.parent.mkdir(exist_ok=True)
+        current["changes_included"] = sorted(ok_changes.id.tolist())
         BASELINE.write_text(json.dumps(current, indent=1, default=str))
         print(f"Baseline saved: {len(current['weeks'])} weeks, {len(current['checks'])} checks.")
         return
@@ -69,7 +79,15 @@ def main():
         sys.exit("No baseline yet. Run with --save-baseline after an approved run.")
     base = json.loads(BASELINE.read_text())
 
+    # Signed-off definition changes not yet in the baseline: their metrics may move, nothing else may.
+    pending = ok_changes[~ok_changes.id.isin(base.get("changes_included", []))]
+    allowed = set(m.strip() for ms in pending.metrics for m in ms.split(";") if m.strip())
+    if len(pending):
+        for r in pending.itertuples():
+            print(f"note signed-off definition change '{r.id}' ({r.approver}, {r.approved_on}) allows: {r.metrics}")
+
     problems = 0
+    expected = 0
     by_week = {r["week_start"]: r for r in current["weeks"]}
     for old in base["weeks"]:
         new = by_week.get(old["week_start"])
@@ -78,20 +96,31 @@ def main():
             problems += 1
             continue
         moved = [k for k in SERIES if k in old and not same(old[k], new.get(k))]
-        if moved:
-            print(f"FAIL week {old['week_start']}: {len(moved)} number(s) changed ({', '.join(moved)})")
-            problems += len(moved)
+        surprise = [k for k in moved if k not in allowed]
+        if surprise:
+            print(f"FAIL week {old['week_start']}: {len(surprise)} number(s) changed with no signed-off definition change ({', '.join(surprise)})")
+            problems += len(surprise)
+        elif moved:
+            print(f"exp  week {old['week_start']}: {len(moved)} number(s) changed as signed off ({', '.join(moved)})")
+            expected += len(moved)
         else:
             print(f"ok   week {old['week_start']}: all {len(SERIES)} numbers match")
     for wk, n in base["flag_counts"].items():
         if current["flag_counts"].get(wk) != n:
-            print(f"FAIL week {wk}: flags went from {n} to {current['flag_counts'].get(wk)}")
-            problems += 1
+            if allowed:
+                print(f"exp  week {wk}: flags went from {n} to {current['flag_counts'].get(wk)} (follows the signed-off change)")
+                expected += 1
+            else:
+                print(f"FAIL week {wk}: flags went from {n} to {current['flag_counts'].get(wk)}")
+                problems += 1
     old_checks = {(c["check"], c["period"]): c for c in base["checks"]}
     new_checks = {(c["check"], c["period"]): c for c in current["checks"]}
     changed = [k for k in old_checks if k not in new_checks or old_checks[k]["ok"] != new_checks[k]["ok"]
                or old_checks[k]["digest"] != new_checks[k]["digest"]]
-    if changed:
+    if changed and "numbers_checks" in allowed:
+        print(f"exp  numbers checks: {len(changed)} of {len(old_checks)} changed as signed off")
+        expected += len(changed)
+    elif changed:
         print(f"FAIL numbers checks: {len(changed)} of {len(old_checks)} changed")
         problems += len(changed)
     else:
@@ -100,6 +129,10 @@ def main():
     if problems:
         print(f"\nREPLAY FAILED: {problems} difference(s). Do not merge this change.")
         sys.exit(1)
+    if expected:
+        print(f"\nREPLAY PASSED WITH SIGNED-OFF CHANGES: {expected} expected difference(s), nothing else moved. "
+              f"Merge, then run --save-baseline.")
+        return
     print("\nREPLAY PASSED: the change reproduces the approved numbers exactly. Safe to merge.")
 
 

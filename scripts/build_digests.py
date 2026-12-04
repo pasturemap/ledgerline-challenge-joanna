@@ -100,6 +100,14 @@ drop policy if exists "public insert" on public.match_overrides;
 create policy "public insert" on public.match_overrides for insert to authenticated with check (public.is_allowed());
 grant select, insert on public.match_overrides to authenticated;
 grant usage, select on sequence public.match_overrides_id_seq to authenticated;
+create table if not exists public.definition_changes (
+    id text primary key, effective_date date, metrics text, today text, from_now text, why text,
+    approver text, approver_role text, approved_on text, status text
+);
+alter table public.definition_changes enable row level security;
+drop policy if exists "approved read" on public.definition_changes;
+create policy "approved read" on public.definition_changes for select to authenticated using (public.is_allowed());
+grant select on public.definition_changes to authenticated;
 create table if not exists public.app_settings (key text primary key, value text, updated_at timestamptz);
 alter table public.app_settings enable row level security;
 drop policy if exists "public read" on public.app_settings;
@@ -178,8 +186,17 @@ def main():
     weeks, checks = build_all(raw)
 
     ai = "on" if os.getenv("AI_DRAFTS", "off").strip().lower() == "on" else "off"
+    changes_file = Path(__file__).resolve().parent.parent / "definitions" / "changes.csv"
+    defs = pd.read_csv(changes_file, dtype=str).fillna("") if changes_file.exists() else pd.DataFrame()
     now = pd.Timestamp.now(tz="UTC")
     with engine.begin() as conn:
+        conn.execute(text("delete from public.definition_changes"))
+        for r in defs.itertuples():
+            conn.execute(text("""insert into public.definition_changes
+                (id, effective_date, metrics, today, from_now, why, approver, approver_role, approved_on, status)
+                values (:id, :ed, :m, :t, :f, :w, :a, :ar, :ao, :s)"""),
+                {"id": r.id, "ed": r.effective_date, "m": r.metrics, "t": r.today, "f": r.from_now, "w": r.why,
+                 "a": r.approver, "ar": r.approver_role, "ao": r.approved_on, "s": r.status})
         conn.execute(text("""insert into public.app_settings (key, value, updated_at) values ('ai_drafts', :v, now())
                              on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at"""), {"v": ai})
         for w in weeks:

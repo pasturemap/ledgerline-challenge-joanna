@@ -31,7 +31,7 @@ from digest_engine import OWNERS  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 MODEL = os.getenv("SUMMARY_MODEL", "claude-sonnet-5-5").strip()
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 SYSTEM = """You draft the Monday metrics digest for Ledgerline's leadership team. The COO reviews and edits your draft before anyone sees it.
 
@@ -45,7 +45,7 @@ Rules:
 - Mention goals only when this week moved toward or away from one, using the goal's own wording.
 - The COO wants the five things that changed, not a full report. Keep each change to two sentences.
 
-Submit your draft with the submit_digest tool: a one-sentence headline, at most 5 changes (most important first, each tagged with its area), up to 4 items needing attention taken from the flags (each tagged with the flag's area), and any changes the data does not explain. Owners are added by the system from the area tag; do not name owners yourself."""
+Submit your draft with the submit_digest tool: a one-sentence headline, at most 5 changes (most important first, each tagged with its area), up to 6 items needing attention taken from the flags, one per area before any second item from the same area (each tagged with the flag's area), and any changes the data does not explain. Owners are added by the system from the area tag; do not name owners yourself."""
 
 
 def money(x):
@@ -170,7 +170,7 @@ SCHEMA = {
                 "metric": {"type": "string", "enum": AREAS},
                 "text": {"type": "string", "description": "What changed and why, one or two sentences"}},
             "required": ["metric", "text"]}},
-        "needs_attention": {"type": "array", "maxItems": 4, "items": {
+        "needs_attention": {"type": "array", "maxItems": 6, "items": {
             "type": "object",
             "properties": {"metric": {"type": "string", "enum": AREAS}, "text": {"type": "string"}},
             "required": ["metric", "text"]}},

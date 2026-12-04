@@ -73,6 +73,18 @@
   .rows li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid #F0EEE7; }
   .rows li:last-child { border-bottom: 0; }
   .rows .txt { flex: 1; line-height: 1.4; }
+  /* Three uniform columns: area, what, owner (a fourth for the reviewer's check on the digest page) */
+  .rows.cols li, .colhead { display: grid; grid-template-columns: 120px minmax(0, 1fr) 160px; gap: 16px; align-items: start; }
+  .rows.cols.fbk li, .colhead.fbk { grid-template-columns: 120px minmax(0, 1fr) 160px 128px; }
+  .rows.cols .area { white-space: normal; text-align: left; justify-self: start; line-height: 1.3; border-radius: 8px; padding: 3px 9px; }
+  .rows.cols .who { white-space: normal; align-items: center; } .rows.cols .who .avatar { flex: none; }
+  .colhead { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 4px 0 8px; border-bottom: 1px solid var(--line); }
+  .rows .more { font-size: 12px; font-weight: 600; color: var(--coral); white-space: nowrap; margin-left: 4px; }
+  .cardhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .why { margin: 0; padding-left: 18px; } .why li { margin: 6px 0; line-height: 1.45; }
+  .tk { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .groups div { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; } .groups b { font-size: 18px; color: var(--navy); display: block; }
   .area { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; color: #fff; background: var(--navy); }
   .who { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--slate); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
@@ -83,6 +95,12 @@
   th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
   td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
   .status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .defban { background: #FDEDEC; border: 1px solid #F7C6C3; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; font-size: 13.5px; color: var(--navy); line-height: 1.5; }
+  .defban .dh { font-weight: 600; color: #C2332D; margin-bottom: 2px; } .defban a { color: #C2332D; text-decoration: underline; cursor: pointer; }
+  .defcard { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-top: 10px; }
+  .defcard .dct { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--navy); }
+  .defcard .dgrid { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; font-size: 13px; } .defcard .dl { color: var(--muted); }
+  .defnote { font-size: 12px; color: #C2332D; margin-top: 3px; }
   .status.ok { background: #E6EBF0; color: var(--navy); } .status.warn { background: #FDF2E1; color: var(--warn); } .status.bad { background: #FDECEB; color: var(--bad); }
   .chart { height: 240px; } .chart.tall { height: 320px; }
   .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -93,7 +111,15 @@
   .btn { border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 500; color: var(--navy); text-decoration: none; display: inline-block; }
   .btn.primary { background: var(--coral); border-color: var(--coral); color: #fff; }
   .btn:disabled { opacity: .5; cursor: default; }
-  .fb { white-space: nowrap; }
+  .fb { white-space: nowrap; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .rows.cols li.fbpanel { display: block; background: #FBFAF6; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 6px 0 10px; }
+  .fbpanel .opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; } .fbpanel label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .fbpanel .opt { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .fbpanel .opt.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .fbpanel textarea { min-height: 60px; } .fbpanel .err2 { color: var(--bad); font-size: 12px; margin-left: 8px; }
+  .rows li.removed .txt { text-decoration: line-through; color: var(--muted); }
+  .decision { display: block; font-size: 12px; margin-top: 4px; color: var(--warn); } .decision.ask { color: var(--navy); }
+  .slack { white-space: pre-wrap; font-size: 12.5px; line-height: 1.5; background: #FBFAF6; border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-height: 420px; overflow: auto; }
   .fb button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px; color: var(--muted); }
   .fb button.on.right { background: #E6EBF0; color: var(--navy); } .fb button.on.wrong { background: #FDECEB; color: var(--bad); }
   textarea, input[type=text] { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
@@ -172,16 +198,63 @@ Chart.defaults.color = '#6B7480';
 const C = { navy: '#304659', coral: '#F54D46', teal: '#5D7489', mint: '#8FA3B5', amber: '#F28C87', grey: '#B7BEC6', purple: '#3E5A73', lilac: '#C3CDD6' };
 const $ = id => document.getElementById(id);
 const app = $('app'), weekSel = $('week');
+let feedback = [];
 let db, weekList = [], numbers = [], checks = [], sources = [], runs = [], overrides = [], settings = {}, defs = [], current = null, charts = [];
-// Signed-off definition changes that apply to this week: shown for four digests from the effective date.
+// ---------- definition changes ----------
+// Each change says what changed, whether it is a new calculation or a new data source, whether history was
+// backfilled or starts fresh (forward only), the impact on the number, and who approved it.
+const ML = k => (METRICS[k] && METRICS[k].label) || (k === 'numbers_checks' ? 'Numbers checks' : k);
+const mondayOf = s => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+const metricsOf = d => (d.metrics || '').split(';').map(x => x.trim()).filter(Boolean);
+const fwd = d => (d.history || '').toLowerCase() === 'forward only';
+const plusDays = (s, n) => new Date(new Date(s + 'T12:00:00').getTime() + n * 864e5).toISOString().slice(0, 10);
+// Shown in a banner for the four digests from the effective week.
 const activeDefs = () => defs.filter(d => d.status === 'approved' && d.effective_date && current &&
-  current.week_start >= new Date(new Date(d.effective_date + 'T12:00:00') - 7 * 864e5).toISOString().slice(0, 10) &&
-  current.week_start < new Date(new Date(d.effective_date + 'T12:00:00').getTime() + 28 * 864e5).toISOString().slice(0, 10));
-const defFor = key => defs.filter(d => d.status === 'approved' && current && d.effective_date <= current.week_end && (d.metrics || '').split(';').map(x => x.trim()).includes(key));
-function defBanner() {
-  const a = activeDefs(); if (!a.length) return '';
-  return a.map(d => `<div class="note" style="margin-bottom:14px"><b>Definition change, ${dayY(d.effective_date)}:</b> ${esc(d.from_now)} (previously: ${esc(d.today)}). ${esc(d.why.replace(/\.?$/, "."))} Signed off by ${esc(d.approver)}, ${esc(d.approver_role)}. Earlier weeks are restated under the new definition.</div>`).join('');
+  current.week_start >= mondayOf(d.effective_date) && current.week_start < plusDays(mondayOf(d.effective_date), 28));
+const defFor = key => defs.filter(d => d.status === 'approved' && current && d.effective_date <= current.week_end && metricsOf(d).includes(key));
+function typeText(d) {
+  const src = `now taken from ${esc(d.new_source || 'a new source')}${d.old_source ? ' (was ' + esc(d.old_source) + ')' : ''}`;
+  return ({ 'calculation': 'Calculation change: same data, counted a different way',
+    'data source': 'Data source change: ' + src, 'both': 'Calculation and data source change: ' + src })[(d.change_type || '').toLowerCase()] || 'Type of change not recorded';
 }
+const histText = d => fwd(d)
+  ? `Forward only: the new data starts ${dayY(d.effective_date)}. Earlier weeks keep the old definition and stay on every chart, with the cutover marked`
+  : `History backfilled${d.history_from ? ' to ' + new Date(d.history_from + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''}, so every week uses the new definition`;
+function impactText(d, max = 2) {
+  const im = d.impact && d.impact.metrics; if (!im) return '';
+  const parts = Object.entries(im).filter(([, v]) => v.old != null && v.new != null).slice(0, max).map(([k, v]) => {
+    const m = METRICS[k], f = m ? (m.fmt === short ? usd : m.full) : n1, dd = v.new - v.old;
+    return `${esc(ML(k))} ${f(v.old)} the old way, ${f(v.new)} the new way (${Math.abs(dd) < 1e-9 ? 'no change' : (dd > 0 ? '+' : '-') + f(Math.abs(dd))})`; });
+  return parts.length ? `Impact in the week of ${day(d.impact.week)}: ${parts.join('; ')}.` : '';
+}
+const signedOff = d => `${esc(d.approver)}, ${esc(d.approver_role)}, approved ${dayY(d.approved_on)}`;
+function defBanner() {
+  return activeDefs().map(d => `<div class="defban"><div class="dh">A metric definition changed on ${dayY(d.effective_date)}: ${metricsOf(d).filter(k => METRICS[k]).map(ML).map(esc).join(', ')}</div>
+    <div>${typeText(d)}. ${histText(d)}. ${impactText(d, 1)}</div>
+    <div class="small" style="margin-top:4px">Decided by ${signedOff(d)}, covering the change and how history is handled. <a onclick="goDef('${esc(d.id)}')">See what changed</a></div></div>`).join('');
+}
+function goDef(id) { window.__defTarget = id; if (route === 'sources') { render(); scrollToDef(); } else location.hash = 'sources'; }
+// Where a definition change falls inside a chart's points, so the chart can mark it.
+function cutFor(key, series) {
+  if (!key || !series || !series.length) return null;
+  const d = defs.filter(x => x.status === 'approved' && metricsOf(x).includes(key)).slice(-1)[0]; if (!d) return null;
+  const ew = mondayOf(d.effective_date), x0 = series[0].x;
+  const target = x0.includes('Q') ? ew.slice(0, 4) + '-Q' + (Math.floor((Number(ew.slice(5, 7)) - 1) / 3) + 1) : x0.length === 7 ? ew.slice(0, 7) : ew;
+  const idx = series.findIndex(p => p.x >= target);
+  return idx > 0 ? { idx, fwd: fwd(d), label: day(d.effective_date) + (fwd(d) ? ' new data' : ' new definition') } : null;
+}
+const defMarker = { id: 'defMarker', afterDatasetsDraw(chart, args, o) {
+  if (!o || o.idx == null) return;
+  const a = chart.chartArea, c = chart.ctx, x = chart.scales.x.getPixelForValue(o.idx - (o.between ? 0.5 : 0));
+  c.save(); c.strokeStyle = '#C2332D'; c.setLineDash([4, 3]); c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(x, a.top); c.lineTo(x, a.bottom); c.stroke();
+  if (o.label && !o.small) { c.setLineDash([]); c.fillStyle = '#C2332D'; c.font = '600 10px Roboto, sans-serif';
+    const right = x > a.right - 90; c.textAlign = right ? 'right' : 'left'; c.fillText(o.label, x + (right ? -4 : 4), a.top + 10); }
+  c.restore(); } };
+// Forward-only change: weeks before the cutover are drawn grey and dashed, with a break at the cutover.
+const segFor = cut => cut && cut.fwd ? {
+  borderColor: ctx => ctx.p1DataIndex < cut.idx ? C.grey : ctx.p1DataIndex === cut.idx ? 'rgba(0,0,0,0)' : undefined,
+  borderDash: ctx => ctx.p1DataIndex < cut.idx ? [4, 3] : undefined } : undefined;
 const aiOn = () => settings.ai_drafts === 'on';
 // The summary shown: the AI draft only when AI drafts are switched on; otherwise the computed summary written by code.
 const activeSummary = () => (aiOn() && current.summary) ? current.summary : (current.payload.computed_summary || null);
@@ -233,7 +306,15 @@ const AREA = { arr: ['Revenue', C.navy], customers: ['Customers', C.navy], reten
   overdue: ['Collections', C.teal], cash_application: ['Cash matching', C.teal], leads: ['Leads', C.purple], demo_response: ['Demo response', C.purple],
   pipeline: ['Pipeline', C.purple], support: ['Support', C.coral], data: ['Data', C.grey] };
 const areaChip = (k, label) => { const a = AREA[k] || [k, C.grey]; return `<span class="area" style="background:${a[1]}">${esc(label || a[0])}</span>`; };
-const ownerChip = o => o ? `<span class="who"><span class="avatar">${esc(initials(o))}</span>${esc(o.split(',')[0])}</span>` : '';
+const ownerChip = o => o ? `<span class="who"><span class="avatar">${esc(initials(o))}</span>${esc(o.split(',')[0])}</span>` : '<span></span>';
+// Where to drill in from a digest line
+const DRILL = { overdue: 'cash', cash_application: 'cash', cash: 'cash', support: 'support', demo_response: 'sales', leads: 'sales', pipeline: 'sales',
+  arr: 'revenue', customers: 'revenue', retention: 'revenue', data: 'sources' };
+const colHead = fb => `<div class="colhead ${fb ? 'fbk' : ''}"><span>Area</span><span>What</span><span>Owner</span>${fb ? '<span>Your check</span>' : ''}</div>`;
+function itemRow(x, extra = '', tail = '') {
+  const k = x.metric || x.area, pg = DRILL[k];
+  return `<li>${areaChip(k)}<span class="txt">${esc(typeof x === 'string' ? x : x.text)}${extra}${pg && pg !== route ? ` <a class="more" href="#${pg}">Details</a>` : ''}</span>${ownerChip(x.owner)}${tail}</li>`;
+}
 
 // ---------- navigation ----------
 const ICON = {
@@ -277,7 +358,7 @@ function renderFresh() {
 function seriesFor(key, upto, n) {
   const rows = numbers.filter(r => r.week_start <= upto);
   const pick = n === 0 ? rows : rows.slice(-n);
-  return pick.map(r => ({ x: r.week_start, y: r[key] == null ? null : Number(r[key]) }));
+  const out = pick.map(r => ({ x: r.week_start, y: r[key] == null ? null : Number(r[key]) })); out.key = key; return out;
 }
 function labelsFor(series) {
   const long = series.length > 16;
@@ -288,38 +369,40 @@ function labelsFor(series) {
 function sparseLabel(n) { const every = Math.max(1, Math.ceil(n / 13)); return ctx => ctx.dataIndex === n - 1 || (n - 1 - ctx.dataIndex) % every === 0; }
 function lineChart(id, series, fmt, color, opts = {}) {
   const el = $(id); if (!el) return;
-  const n = series.length;
+  const n = series.length, cut = cutFor(opts.key || series.key, series);
   const sets = [{ data: series.map(p => p.y), borderColor: color, backgroundColor: color + '22', fill: !!opts.fill, tension: .3,
-    pointRadius: n > 16 ? 0 : 3, borderWidth: 2, spanGaps: true,
+    pointRadius: n > 16 ? 0 : 3, borderWidth: 2, spanGaps: true, segment: segFor(cut),
     datalabels: { display: sparseLabel(n), align: 'top', anchor: 'end', font: { size: 10, weight: '500' }, color: '#3b4652', formatter: v => fmt(v) } }];
   if (opts.goal != null) sets.push({ data: series.map(() => opts.goal), borderColor: C.coral, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false,
     datalabels: { display: ctx => ctx.dataIndex === n - 1, align: 'bottom', anchor: 'end', color: C.coral, font: { size: 10, weight: '600' }, formatter: () => 'Goal ' + fmt(opts.goal) } });
-  charts.push(new Chart(el, { type: 'line', data: { labels: labelsFor(series), datasets: sets },
+  charts.push(new Chart(el, { type: 'line', data: { labels: labelsFor(series), datasets: sets }, plugins: [defMarker],
     options: { maintainAspectRatio: false, layout: { padding: { top: 20, right: opts.goal != null ? 56 : 18, left: 4 } },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw) } } },
+      plugins: { legend: { display: false }, defMarker: cut || {}, tooltip: { callbacks: { label: c => fmt(c.raw) + (cut && cut.fwd && c.dataIndex < cut.idx ? ' (old definition)' : '') } } },
       scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 11 } } },
                 y: { display: !!opts.axis, grace: '12%', grid: { color: '#F0EEE7' }, ticks: { callback: v => fmt(v), font: { size: 10 } } } } } }));
 }
 function barChart(id, labels, datasets, fmt, opts = {}) {
   const el = $(id); if (!el) return;
   const n = labels.length;
-  charts.push(new Chart(el, { type: 'bar', data: { labels, datasets: datasets.map(d => ({ ...d, borderRadius: 3, maxBarThickness: 34,
+  const cut = opts.cut || null;
+  charts.push(new Chart(el, { type: 'bar', plugins: [defMarker], data: { labels, datasets: datasets.map(d => ({ ...d, borderRadius: 3, maxBarThickness: 34,
+      backgroundColor: cut && cut.fwd ? labels.map((_, i) => i < cut.idx ? C.grey : d.backgroundColor) : d.backgroundColor,
       datalabels: { display: opts.stacked ? ctx => Math.abs(ctx.dataset.data[ctx.dataIndex] || 0) >= (opts.minLabel || 0) && Math.abs(ctx.dataset.data[ctx.dataIndex] || 0) > 0 && sparseLabel(n)(ctx) : sparseLabel(n),
         anchor: opts.stacked ? 'center' : 'end', align: opts.stacked ? 'center' : (opts.horizontal ? 'right' : 'top'),
         font: { size: 10, weight: '500' }, color: opts.stacked ? '#fff' : '#3b4652', formatter: v => v ? fmt(v) : '' } })) },
     options: { maintainAspectRatio: false, indexAxis: opts.horizontal ? 'y' : 'x', layout: { padding: { top: 18, right: opts.horizontal ? 40 : 6 } },
-      plugins: { legend: { display: datasets.length > 1, position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+      plugins: { legend: { display: datasets.length > 1, position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }, defMarker: cut ? { ...cut, between: true } : {} },
       scales: { x: { stacked: !!opts.stacked, display: !opts.horizontal, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10, font: { size: 11 } } },
                 y: { stacked: !!opts.stacked, display: !!opts.horizontal, grid: { display: false } } } } }));
 }
 function spark(id, key, color) {
   const el = $(id); if (!el) return;
-  const s = seriesFor(key, current.week_start, 12), n = s.length;
-  charts.push(new Chart(el, { type: 'line', data: { labels: s.map(p => p.x), datasets: [{ data: s.map(p => p.y), borderColor: color, backgroundColor: color + '1f',
-    fill: true, tension: .35, pointRadius: ctx => ctx.dataIndex === n - 1 ? 3 : 0, borderWidth: 2, spanGaps: true,
+  const s = seriesFor(key, current.week_start, 12), n = s.length, cut = cutFor(key, s);
+  charts.push(new Chart(el, { type: 'line', plugins: [defMarker], data: { labels: s.map(p => p.x), datasets: [{ data: s.map(p => p.y), borderColor: color, backgroundColor: color + '1f',
+    fill: true, tension: .35, segment: segFor(cut), pointRadius: ctx => ctx.dataIndex === n - 1 ? 3 : 0, borderWidth: 2, spanGaps: true,
     datalabels: { display: ctx => (ctx.dataIndex === 0 || ctx.dataIndex === n - 1) && ctx.dataset.data[ctx.dataIndex] != null,
       align: ctx => ctx.dataIndex === 0 ? 'right' : 'left', anchor: 'center', offset: 4, font: { size: 9, weight: '600' }, color: '#3b4652', formatter: v => METRICS[key].fmt(v) } }] },
-    options: { maintainAspectRatio: false, layout: { padding: { top: 6, bottom: 2 } }, plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    options: { maintainAspectRatio: false, layout: { padding: { top: 6, bottom: 2 } }, plugins: { legend: { display: false }, tooltip: { enabled: false }, defMarker: cut ? { ...cut, small: true } : {} },
       scales: { x: { display: false }, y: { display: false, grace: '20%' } } } }));
 }
 
@@ -340,10 +423,11 @@ function tile(key, opts = {}) {
   let goalTone = '';
   if (m.goal != null && vn != null) { const met = m.good === 'down' ? vn <= m.goal : vn >= m.goal; goalTone = `<div class="goalbar" style="background:${met ? C.navy : C.coral}"></div>`; }
   const dfmt = m.fmt === short ? usd : m.full;
+  const dk = defFor(key).slice(-1)[0], cutNow = dk && fwd(dk) && mondayOf(dk.effective_date) === current.week_start;
   return `<div class="tile" onclick="location.hash='${opts.link || route}'">${goalTone}
     <div class="lbl">${esc(opts.label || m.label)}</div><div class="num">${opts.big || m.full(vn)}</div>
-    <div class="sub">${opts.sub != null ? opts.sub : delta(vn, pn, m.good, dfmt)}</div>
-    ${defFor(key).length ? `<div class="small" style="color:var(--warn);margin-top:3px">Definition changed ${day(defFor(key).slice(-1)[0].effective_date)} · restated</div>` : ''}
+    <div class="sub">${cutNow ? (opts.sub != null ? opts.sub : delta(vn, pn, m.good, dfmt)).replace(/<span class="delta[^"]*">[^<]*<\/span>/, '<span class="delta flat">not comparable to last week</span>') : opts.sub != null ? opts.sub : delta(vn, pn, m.good, dfmt)}</div>
+    ${dk ? `<div class="defnote">New definition ${day(dk.effective_date)} · ${fwd(dk) ? 'old weeks greyed' : 'history backfilled'}</div>` : ''}
     <div class="spark"><canvas id="sp-${key}"></canvas></div></div>`;
 }
 function rangeBar() {
@@ -385,14 +469,12 @@ function pageOverview(w) {
     ${noTickets ? tile('customers', { link: 'revenue', sub: `${m.customers.won} won · ${m.customers.lost} lost` })
       : tile('sla', { link: 'support', label: 'Tickets answered within target', sub: `Enterprise missed ${m.support.enterprise_missed} of ${m.support.enterprise_tickets} · ${pct0(m.support.csat_pct)} satisfied` })}
   </div>
-  <div class="grid mt" style="grid-template-columns: 1.5fr 1fr">
-    <div class="card"><h3>What changed this week <span class="hint">${summaryLabel()} · ${current.status === 'approved' ? 'approved by the COO' : 'awaiting COO review'}</span></h3>
-      ${s ? `<p class="headline">${esc(s.headline)}</p><ul class="rows">${s.changes.map(c => `<li>${areaChip(c.metric)}<span class="txt">${esc(c.text)}</span>${ownerChip(c.owner)}</li>`).join('')}</ul>
-        <div class="mt"><a class="btn" href="#digest">${current.status === 'approved' ? 'View approved digest' : 'Review and approve'}</a></div>`
-        : `<div class="empty">AI drafts cover weeks from July 2026, when full ticket detail starts. The flags on the right are computed for every week.</div>`}</div>
-    <div class="card"><h3>Needs attention <span class="count">${attention.length}</span></h3>
-      <ul class="rows">${attention.slice(0, 6).map(f => `<li>${areaChip(f.metric || f.area)}<span class="txt">${esc(typeof f === 'string' ? f : f.text)}</span>${ownerChip(f.owner)}</li>`).join('')}</ul></div>
-  </div>
+  <div class="card mt"><div class="cardhead"><h3>What changed this week <span class="hint">${summaryLabel()} · ${current.status === 'approved' ? 'approved by the COO' : 'awaiting COO review'}</span></h3>
+      <a class="btn ${current.status === 'approved' ? '' : 'primary'}" href="#digest">${current.status === 'approved' ? 'View approved digest' : 'Review and approve'}</a></div>
+    ${s ? `<p class="headline">${esc(s.headline)}</p>${colHead()}<ul class="rows cols">${s.changes.map(c => itemRow(c)).join('')}</ul>`
+      : `<div class="empty">Summaries cover weeks from July 2026, when full ticket detail starts. The items below are computed for every week.</div>`}</div>
+  <div class="card mt"><h3>Needs attention <span class="count">${attention.slice(0, 6).length}</span> <span class="hint">one line per area · Details opens the page with the full list</span></h3>
+    ${colHead()}<ul class="rows cols">${attention.slice(0, 6).map(f => itemRow(f)).join('')}</ul></div>
   <div class="mt">${goalsCard(w)}</div>`;
 }
 function postOverview() {
@@ -444,20 +526,41 @@ function pageCash(w) {
     <div class="card"><h3>Overdue invoices <span class="hint">goal $420,000 by Apr 30, 2027</span></h3><div class="chart"><canvas id="ch-overdue"></canvas></div></div>
     <div class="card"><h3>Cash collected by week</h3><div class="chart"><canvas id="ch-cash"></canvas></div></div>
   </div>
+  ${overdueTickets(w)}
+  ${cashPace(w)}
+  ${matchReview()}
   <div class="grid g2 mt">
-    <div class="card"><h3>Probably already paid <span class="hint">don't chase</span></h3>${tbl(['Payer', 'Received', 'Amount ', 'Likely invoice', 'Matched by'],
-      od.likely_already_paid_receipts.map(r => [esc(r.payer), day(r.received), usd(r.amount), esc(r.likely_invoice), esc(r.how)]))}</div>
-    <div class="card"><h3>Overdue with an open support ticket <span class="hint">check with the account manager first · open the tickets in Zendesk</span></h3>${tbl(['Customer', 'Overdue ', 'Tickets ', 'Zendesk tickets'],
-      od.with_open_tickets.map(x => [esc(x.customer), usd(x.overdue), x.open_tickets, esc((x.ticket_ids || []).join(', '))]), m.support.available === false ? 'Ticket detail starts July 2026.' : 'None this week.')}</div>
-  </div>
-  <div class="grid g3 mt">
     <div class="card"><h3>What moved overdue</h3>${list([
       `<b>${od.newly_overdue_count}</b> invoice${od.newly_overdue_count === 1 ? '' : 's'} became overdue (${usd(od.newly_overdue)})`,
       `<b>${od.cleared_count}</b> overdue invoice${od.cleared_count === 1 ? ' was' : 's were'} paid (${usd(od.cleared)})`,
       `<b>${od.card_failed_count}</b> failed card payments (${usd(od.card_failed)})`, `<b>${usd(od.over_60_days)}</b> is over 60 days late`])}</div>
     <div class="card"><h3>Biggest overdue accounts</h3>${list(od.biggest.map(esc))}</div>
-    <div class="card"><h3>Waiting over 5 working days to be matched</h3>${list(cash.unmatched_over_5_days.map(esc), 'None.')}<div class="mt">${ownerChip('Marcus Bell, Staff Accountant')}</div></div>
   </div>`;
+}
+const GROUP = { hold: ['bad', 'Hold'], ask: ['warn', 'Ask account manager first'], chase: ['ok', 'Chase as normal'] };
+function overdueTickets(w) {
+  const od = w.metrics.overdue, rows = od.with_open_tickets || [], g = od.ticket_groups;
+  if (w.metrics.support.available === false) return `<div class="card mt"><h3>Overdue with an open support ticket</h3><div class="empty">Ticket detail starts July 2026.</div></div>`;
+  return `<div class="card mt"><div class="cardhead"><h3>Overdue customers with open support tickets <span class="hint">collections policy: don't chase a disputed invoice or an open escalation until the account manager says so</span></h3>${ownerChip('Dana Ruiz, VP Finance')}</div>
+    ${g ? `<div class="groups">${['hold', 'ask', 'chase'].map(k => `<div><span class="status ${GROUP[k][0]}">${GROUP[k][1]}</span><b>${g[k].count} · ${usd(g[k].amount)}</b><span class="small muted">${
+      { hold: 'a ticket names the overdue invoice, or is an escalation', ask: 'a ticket is about invoices or payments', chase: 'tickets are not about billing: tell the account manager' }[k]}</span></div>`).join('')}</div>` : ''}
+    ${tbl(['Action', 'Customer', 'Overdue ', 'Oldest invoice', 'Account manager', 'Open tickets (Zendesk)', 'Why'], rows.map(x => [
+      x.group ? `<span class="status ${GROUP[x.group][0]}">${GROUP[x.group][1]}</span>` : '', `${esc(x.customer)}${x.plan ? `<br><span class="small muted">${esc(x.plan)}</span>` : ''}`, usd(x.overdue),
+      x.oldest_days != null ? `${x.oldest_days} days<br><span class="small muted">${esc(x.bucket)}</span>` : '', esc(x.account_manager || ''),
+      (x.tickets || (x.ticket_ids || []).map(id => ({ id }))).map(t => `<span class="tk"><b>${esc(t.id)}</b>${t.category || t.topic ? ' · ' + esc(t.category || t.topic) : ''}${t.open_days != null ? ' · open ' + t.open_days + 'd' : ''}${t.assignee ? ' · ' + esc(t.assignee.split(' ')[0]) : ''}</span>`).join(''),
+      esc(x.why || '')]), 'None this week.')}</div>`;
+}
+function cashPace(w) {
+  const c = w.metrics.cash, od = w.metrics.overdue, r = c.unmatched_count_range;
+  if (c.match_days_typical == null) return '';
+  const on = c.match_days_typical <= 5;
+  return `<div class="card mt"><div class="cardhead"><h3>Cash matching <span class="hint">money received but not yet applied to an invoice</span></h3>${ownerChip('Marcus Bell, Staff Accountant')}</div>
+    <div class="grid g4" style="margin-top:4px">
+      <div><div class="lbl small muted">Pace</div><div class="num" style="font-size:20px;color:${on ? 'var(--navy)' : 'var(--bad)'}">${on ? 'On pace' : 'Behind'}</div><div class="small muted">typically ${n0(c.match_days_typical)} working days to match; policy allows 3 to 5</div></div>
+      <div><div class="lbl small muted">Waiting now</div><div class="num" style="font-size:20px">${c.unapplied_count} · ${short(c.unapplied_amount)}</div><div class="small muted">${r ? `usual range ${r[0]} to ${r[1]} payments` : ''}</div></div>
+      <div><div class="lbl small muted">Stuck over 5 working days</div><div class="num" style="font-size:20px;color:${c.unmatched_over_5_days.length ? 'var(--bad)' : 'var(--navy)'}">${c.unmatched_over_5_days.length} · ${short(c.stuck_amount || 0) || '$0'}</div><div class="small muted">each has a suggested invoice below</div></div>
+      <div><div class="lbl small muted">Overdue that looks already paid</div><div class="num" style="font-size:20px">${short(od.likely_already_paid) || '$0'}</div><div class="small muted">don't chase until matched</div></div>
+    </div></div>`;
 }
 function postCash() {
   const ws = current.week_start;
@@ -477,19 +580,18 @@ function pageSales(w) {
     ${tile('pipeline', { sub: `${pl.open_count} open deals · ${pl.created} created` })}
   </div>
   <div class="grid g2 mt">
-    <div class="card"><h3>Demo requests answered within 1 working hour <span class="hint">goal every time</span></h3><div class="chart"><canvas id="ch-demo"></canvas></div></div>
-    <div class="card"><h3>Leads and demo requests by week</h3><div class="chart"><canvas id="ch-leads"></canvas></div></div>
+    <div class="card"><h3>Demo requests answered within 1 working hour <span class="hint">goal every time · clock runs 8am to 5pm Central on weekdays</span></h3><div class="chart"><canvas id="ch-demo"></canvas></div></div>
+    <div class="card"><div class="cardhead"><h3>Why demo replies are slow</h3>${ownerChip('Renata Kowalczyk, Head of Sales')}</div>
+      <ul class="why">${[...(ld.why || []), `${ld.still_waiting} leads (${ld.still_waiting_demo} demo requests) had no reply by Monday morning`,
+        `Not real prospects among all leads: ${Object.entries(ld.not_prospects).map(([k, v]) => `${k} ${v}`).join(', ')}`].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
   </div>
   <div class="grid g2 mt">
+    <div class="card"><h3>Leads and demo requests by week</h3><div class="chart"><canvas id="ch-leads"></canvas></div></div>
     <div class="card"><h3>Bookings by week</h3><div class="chart"><canvas id="ch-won"></canvas></div></div>
-    <div class="card"><h3>Why replies are slow</h3>${list([
-      `<b>${n0(ld.after_hours_share)}%</b> of leads arrived after 4pm or at a weekend; they waited <b>${n1(ld.after_hours_reply_typical)}</b> hours vs <b>${n1(ld.daytime_reply_typical)}</b> in the day`,
-      `<b>${ld.still_waiting}</b> leads (${ld.still_waiting_demo} demo requests) had no reply by Monday morning`,
-      `Not real prospects: ${Object.entries(ld.not_prospects).map(([k, v]) => `${esc(k)} ${v}`).join(', ')}`])}
-      <h3 class="mt2">Deals closed this week</h3>${tbl(['Result', 'Deal'], [...pl.won_names.map(x => ['<span class="status ok">Won</span>', esc(x)]),
-        ...(pl.lost ? [[`<span class="status bad">Lost ${pl.lost}</span>`, esc(Object.entries(pl.loss_reasons).map(([k, v]) => `${k} ${v}`).join(', '))]] : [])])}
-      ${pl.slipped_count ? `<h3 class="mt2">Past expected close, no update</h3>${list(pl.slipped.map(esc))}` : ''}</div>
-  </div>`;
+  </div>
+  <div class="card mt"><h3>Deals closed this week</h3>${tbl(['Result', 'Deal'], [...pl.won_names.map(x => ['<span class="status ok">Won</span>', esc(x)]),
+      ...(pl.lost ? [[`<span class="status bad">Lost ${pl.lost}</span>`, esc(Object.entries(pl.loss_reasons).map(([k, v]) => `${k} ${v}`).join(', '))]] : [])])}
+    ${pl.slipped_count ? `<h3 class="mt2">Past expected close, no update</h3>${list(pl.slipped.map(esc))}` : ''}</div>`;
 }
 function postSales() {
   const ws = current.week_start;
@@ -512,7 +614,7 @@ function pageSupport(w) {
   <div class="grid g5">
     ${tile('tickets')}
     ${tile('sla', { label: 'Answered within target' })}
-    ${tile('ent_within_hour', { label: 'Enterprise within 1 hour', sub: `${sp.enterprise_missed} of ${sp.enterprise_tickets} missed · goal every time` })}
+    ${tile('ent_within_hour', { label: 'Enterprise within 1 hour', sub: `${sp.enterprise_missed} of ${sp.enterprise_tickets} missed${sp.enterprise_not_due ? ` · ${sp.enterprise_not_due} not due yet` : ''}` })}
     ${tile('csat', { label: 'Satisfaction', sub: `${sp.csat_rated} ratings · floor 84%` })}
     ${tile('backlog', { label: 'Open tickets (backlog)' })}
   </div>
@@ -520,10 +622,15 @@ function pageSupport(w) {
     <div class="card"><h3>Answered within target <span class="hint">4 working hours, Enterprise 1</span></h3><div class="chart"><canvas id="ch-sla"></canvas></div></div>
     <div class="card"><h3>Satisfaction <span class="hint">floor 84%</span></h3><div class="chart"><canvas id="ch-csat"></canvas></div></div>
   </div>
+  <div class="card mt"><div class="cardhead"><h3>Enterprise tickets over 1 working hour <span class="hint">clock runs 8am to 6pm Central, Monday to Friday, per the SLA policy</span></h3>${ownerChip('Sam Whitfield, Head of Support')}</div>
+    ${tbl(['Customer', 'Ticket', 'Arrived', 'First reply', 'Took', 'Over by', 'Assigned to'], (sp.enterprise_misses || []).map(x => [esc(x.customer), esc(x.ticket),
+      esc(x.arrived) + (x.outside_hours ? '<br><span class="small muted">outside working hours</span>' : ''), x.replied ? esc(x.replied) : '<span class="muted">no reply yet</span>',
+      esc(x.took), `<b>${esc(x.over_by)}</b>`, esc(x.assignee || 'unassigned')]), (sp.enterprise_missed_list || []).length ? 'Detail not available for this week.' : 'None this week.')}
+    ${(sp.why || []).length ? `<h3 class="mt2">Why</h3><ul class="why">${sp.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
   <div class="grid g2 mt">
-    <div class="card"><h3>Topics this week <span class="hint">keyword rules in code; ticket text never goes to the AI</span></h3><div class="chart"><canvas id="ch-topics"></canvas></div>
-      ${(sp.topic_surges || []).length ? `<div class="note mt">${sp.topic_surges.map(g => `Unusual: <b>${esc(g.topic)}</b>, ${g.this_week} tickets vs about ${g.typical} in a typical week`).join('<br>')}</div>` : ''}</div>
-    <div class="card"><h3>Enterprise misses</h3>${list(sp.enterprise_missed_list.map(esc), 'None this week.')}
+    <div class="card"><h3>Topics this week <span class="hint">keyword rules in code; ticket text never goes to the AI</span></h3><div class="chart"><canvas id="ch-topics"></canvas></div></div>
+    <div class="card"><h3>Unusual topics</h3>${(sp.topic_surges || []).length ? sp.topic_surges.map(g => `<p style="margin:0 0 6px"><b>${esc(g.topic)}</b>: ${g.this_week} tickets vs about ${g.typical} in a typical week</p>
+        ${(g.why || []).length ? `<ul class="why">${g.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`).join('') : '<div class="empty">No topic is running well above normal.</div>'}
       <h3 class="mt2">By category</h3>${list([Object.entries(sp.by_category).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(' · ')])}</div>
   </div>`;
 }
@@ -539,20 +646,71 @@ function postSupport() {
   [['tickets', C.coral], ['sla', C.coral], ['ent_within_hour', C.coral], ['csat', C.navy], ['backlog', C.coral]].forEach(([k, c]) => spark('sp-' + k, k, c));
 }
 
+// ---------- reviewer feedback ----------
+// A Wrong mark records what is wrong, what to do in this week's post, and who fixes it going forward.
+const REASONS = [['number', 'Number is wrong'], ['reason', 'Reason or explanation is wrong'], ['importance', 'Not important this week'],
+  ['context', 'Missing context'], ['owner', 'Wrong owner']];
+const ACTIONS = [['correct', 'Correct the line'], ['remove', "Remove from this week's post"], ['ask', 'Keep it and ask the owner']];
+const FIXER = { number: 'Code', importance: 'Code', owner: 'Code', context: 'Person' };
+const fixerFor = r => r === 'reason' ? (aiOn() ? 'AI wording' : 'Code') : FIXER[r] || 'Code';
+const FIXER_NOTE = { Code: 'maintainer changes the rule; number changes go through a definition change and the replay check',
+  'AI wording': 'maintainer adjusts the AI instructions', Person: 'the owner answers in the Slack thread; the data cannot supply it' };
+const label = (list, k) => (list.find(x => x[0] === k) || [k, k])[1];
+const lineText = x => typeof x === 'string' ? x : x.text;
+const decisionFor = key => feedback.filter(f => f.week_start === current.week_start && f.item === key).slice(-1)[0];
+function lineFor(key) { const s = activeSummary(); const [kind, i] = key.split('-'); return (kind === 'change' ? s.changes : s.needs_attention)[Number(i)]; }
+function decided(x, key) {
+  const d = decisionFor(key);
+  if (!d || d.verdict !== 'wrong') return { x, extra: '', cls: '' };
+  if (d.action === 'correct') return { x: { ...x, text: d.corrected_text }, extra: `<span class="decision">Corrected (${esc(label(REASONS, d.reason).toLowerCase())}). Was: ${esc(lineText(x))}</span>`, cls: '' };
+  if (d.action === 'remove') return { x, extra: `<span class="decision">Removed from this week's post (${esc(label(REASONS, d.reason).toLowerCase())})</span>`, cls: 'removed' };
+  return { x, extra: `<span class="decision ask">Question for ${esc((x.owner || 'the owner').split(',')[0])}: ${esc(d.corrected_text)}</span>`, cls: '' };
+}
+function fbCell(key) {
+  const d = decisionFor(key);
+  if (!d) return `<span class="fb" data-key="${esc(key)}"><button class="right">Right</button><button class="wrong">Wrong</button></span>`;
+  return `<span class="fb" data-key="${esc(key)}"><span class="status ${d.verdict === 'right' ? 'ok' : 'warn'}">${d.verdict === 'right' ? 'Right' : 'Wrong · ' + esc(d.fixer)}</span><button class="wrong">Change</button></span>`;
+}
+function fbPanel(key, x) {
+  const d = decisionFor(key) || {};
+  return `<li class="fbpanel" id="panel-${key}" style="display:none" data-key="${key}">
+    <label>What's wrong</label><div class="opts">${REASONS.map(([k, l]) => `<button class="opt ${d.reason === k ? 'on' : ''}" data-reason="${k}">${l}</button>`).join('')}</div>
+    <label>In this week's post</label><div class="opts">${ACTIONS.map(([k, l]) => `<button class="opt ${d.action === k ? 'on' : ''}" data-action="${k}">${l}</button>`).join('')}</div>
+    <div class="fbtext" style="display:${d.action && d.action !== 'remove' ? 'block' : 'none'}"><label class="fblabel">${d.action === 'ask' ? 'Question for ' + esc((x.owner || 'the owner').split(',')[0]) : 'Corrected line'}</label>
+      <textarea class="fbt" placeholder="">${esc(d.corrected_text || '')}</textarea></div>
+    <input type="text" class="fbn" placeholder="Note for whoever fixes it (optional)" value="${esc(d.note || '')}" style="width:100%;margin-top:8px">
+    <div style="margin-top:10px"><button class="btn primary fbsave">Save</button> <button class="btn fbcancel">Cancel</button><span class="err2"></span>
+      <span class="small muted" style="margin-left:8px" id="fixer-${key}">${d.reason ? 'Fixed by: ' + fixerFor(d.reason) : ''}</span></div></li>`;
+}
+function feedbackCard(rows, title, opts = {}) {
+  const wrong = rows.filter(f => f.verdict === 'wrong'), open = wrong.filter(f => (f.status || 'open') === 'open');
+  const by = k => open.filter(f => f.fixer === k).length;
+  return `<div class="card ${opts.mt ? 'mt' : ''}"><h3>${title} <span class="hint">${rows.filter(f => f.verdict === 'right').length} right · ${wrong.length} wrong · ${open.length} open</span></h3>
+    <div class="groups">${['Code', 'AI wording', 'Person'].map(k => `<div><span class="small muted">Open for ${k === 'Person' ? 'a person' : k}</span><b>${by(k)}</b><span class="small muted">${FIXER_NOTE[k]}</span></div>`).join('')}</div>
+    ${opts.compact ? tbl(['Line', "What's wrong", 'In the post', 'Fixed by'], wrong.slice().reverse().map(f => [
+      `<span class="small">${esc((f.line_text || '').slice(0, 90))}${(f.line_text || '').length > 90 ? '…' : ''}</span>`, esc(label(REASONS, f.reason)), esc(label(ACTIONS, f.action)), esc(f.fixer || '')]), 'No Wrong marks this week.') :
+    tbl([...(opts.week ? ['Week'] : []), 'Line', "What's wrong", 'In the post', 'Fixed by', 'Owner', 'Status'], wrong.slice().reverse().map(f => [
+      ...(opts.week ? [day(f.week_start)] : []), `<span class="small">${esc((f.line_text || f.item || '').slice(0, 140))}${(f.line_text || '').length > 140 ? '…' : ''}</span>${f.note ? `<br><span class="small muted">Note: ${esc(f.note)}</span>` : ''}`,
+      esc(label(REASONS, f.reason)), esc(label(ACTIONS, f.action)) + (f.corrected_text && f.action !== 'remove' ? `<br><span class="small muted">${esc(f.corrected_text.slice(0, 90))}</span>` : ''),
+      esc(f.fixer || ''), esc((f.owner || '').split(',')[0]),
+      (f.status || 'open') === 'open' ? `<span class="status warn">Open</span>${opts.fix && f.id ? ` <button class="btn fixbtn" data-id="${f.id}" style="padding:2px 8px;font-size:12px">Mark fixed</button>` : ''}`
+        : `<span class="status ok">Fixed</span>`]), 'No Wrong marks yet.')}</div>`;
+}
 function pageDigest(w) {
   const s = activeSummary();
   if (!s) return `<div class="card"><h3>Weekly digest</h3><p class="muted">${w.week_start < '2026-07-06' ? 'AI drafts cover the weeks with full ticket detail, from July 2026.' : 'No AI draft for this week yet.'}</p>
-    <h3 class="mt2">Needs attention (computed)</h3><ul class="rows">${w.flags.map(f => `<li>${areaChip(f.area)}<span class="txt">${esc(f.text)}</span>${ownerChip(f.owner)}</li>`).join('')}</ul></div>`;
+    <h3 class="mt2">Needs attention (computed)</h3>${colHead()}<ul class="rows cols">${w.flags.map(f => itemRow(f)).join('')}</ul></div>`;
   const chk = arr => arr && arr.length ? `<span class="chk" title="Not in the computed facts">Check: ${arr.join(', ')}</span>` : '';
-  const fb = key => `<span class="fb" data-key="${esc(key)}"><button class="right">Right</button> <button class="wrong">Wrong</button></span>`;
-  const row = (x, i, ca, prefix) => `<li>${areaChip(x.metric)}<span class="txt">${esc(typeof x === 'string' ? x : x.text)}${chk(ca && ca[i])}</span>${ownerChip(x.owner)}${fb(prefix + i)}</li>`;
+  const row = (x, i, ca, prefix) => { const key = prefix + i, o = decided(x, key);
+    const li = itemRow(o.x, chk(ca && ca[i]) + o.extra, fbCell(key));
+    return (o.cls ? li.replace('<li>', `<li class="${o.cls}">`) : li) + fbPanel(key, x); };
   const approved = current.status === 'approved';
-  return `<div class="grid" style="grid-template-columns: 1.6fr 1fr">
+  return `<div>
     <div class="card"><h3>Draft for the week of ${day(w.week_start)} <span class="hint">${summaryLabel()}</span></h3>
       <p class="headline">${esc(s.headline)}${chk(s.checks && s.checks.headline)}</p>
       ${s.unverified_count ? `<div class="note">${s.unverified_count} number(s) are not in the computed facts and are marked in red.</div>` : ''}
-      <h3 class="mt2">The five things that changed</h3><ul class="rows">${s.changes.map((c, i) => row(c, i, s.checks && s.checks.changes, 'change-')).join('')}</ul>
-      <h3 class="mt2">Needs attention</h3><ul class="rows">${s.needs_attention.map((c, i) => row(c, i, s.checks && s.checks.needs_attention, 'attention-')).join('')}</ul>
+      <h3 class="mt2">The five things that changed</h3>${colHead(true)}<ul class="rows cols fbk">${s.changes.map((c, i) => row(c, i, s.checks && s.checks.changes, 'change-')).join('')}</ul>
+      <h3 class="mt2">Needs attention</h3>${colHead(true)}<ul class="rows cols fbk">${s.needs_attention.map((c, i) => row(c, i, s.checks && s.checks.needs_attention, 'attention-')).join('')}</ul>
       ${(s.not_explained || []).length ? `<h3 class="mt2">Not explained by the data</h3>${list(s.not_explained.map(esc))}` : ''}
       <div id="editor" style="display:none" class="mt"><textarea id="edit-text"></textarea>
         <input type="text" id="note" placeholder="Note on what you changed (optional)" style="width:100%;margin-top:8px"></div>
@@ -561,26 +719,30 @@ function pageDigest(w) {
         <button class="btn primary" id="btn-approve" ${approved ? 'disabled' : ''}>${approved ? 'Approved' : 'Approve'}</button>
         <button class="btn" id="btn-copy">Copy for Slack</button>
         <span class="muted small">${approved && current.reviewed_at ? 'Approved ' + fmtDT(new Date(current.reviewed_at)) : 'Nothing is sent until the COO approves.'}</span></div></div>
-    <div><div class="card"><h3>How this draft was made</h3>${list([
+    <div class="grid g2 mt"><div class="card"><h3>Slack post <span class="hint">built from your Right and Wrong decisions</span></h3><div class="slack">${esc(slackText())}</div></div>
+      ${feedbackCard(feedback.filter(f => f.week_start === current.week_start), 'Feedback this week', { compact: true })}</div>
+    <div class="grid g2 mt"><div class="card"><h3>How this draft was made</h3>${list([
         '<b>Code</b> worked out every number, driver and flag from the source records, and picked the five biggest changes.',
         aiOn() ? '<b>Claude</b> wrote the words from those facts only. Ticket text is never sent.'
                : '<b>No AI this week.</b> Nothing goes to an AI model until Legal signs the Anthropic DPA. Code wrote these lines; the numbers are identical either way.',
         '<b>A checker</b> marks any number in an AI draft that is not in the facts.',
-        '<b>The COO</b> edits and approves. Right and Wrong marks are saved to tune the next draft.'])}</div>
-      <div class="mt">${goalsCard(w)}</div></div>
+        '<b>The COO</b> marks lines Right or Wrong. A Wrong line is corrected, removed or turned into a question for its owner, and the Slack post is built from those decisions.',
+        '<b>Each Wrong</b> is routed to who fixes it next time: code, AI wording, or a person. The full log is on Data sources.'])}</div>
+      ${goalsCard(w)}</div>
   </div>`;
 }
 
 function aggregate(key, grain, from, to) {
   const m = METRICS[key];
   const rows = numbers.filter(r => r.week_start.slice(0, 7) >= from && r.week_start.slice(0, 7) <= to);
-  if (grain === 'week') return rows.map(r => ({ x: r.week_start, y: r[key] == null ? null : Number(r[key]) }));
+  if (grain === 'week') { const out = rows.map(r => ({ x: r.week_start, y: r[key] == null ? null : Number(r[key]) })); out.key = key; return out; }
   const keyOf = d => grain === 'month' ? d.slice(0, 7) : d.slice(0, 4) + '-Q' + (Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1);
   const groups = {};
   rows.forEach(r => { const k = keyOf(r.week_start); (groups[k] = groups[k] || []).push(r[key] == null ? null : Number(r[key])); });
-  return Object.entries(groups).map(([k, vals]) => { const v = vals.filter(x => x != null);
+  const out = Object.entries(groups).map(([k, vals]) => { const v = vals.filter(x => x != null);
     const y = !v.length ? null : m.agg === 'sum' ? v.reduce((a, b) => a + b, 0) : m.agg === 'avg' ? v.reduce((a, b) => a + b, 0) / v.length : v[v.length - 1];
     return { x: k, y }; });
+  out.key = key; return out;
 }
 function pageHistory(w) {
   const opts = Object.entries(METRICS).map(([k, m]) => `<option value="${k}" ${hist.metric === k ? 'selected' : ''}>${esc(m.label)}</option>`).join('');
@@ -589,13 +751,17 @@ function pageHistory(w) {
   const ws = current.week_start, idx = numbers.findIndex(r => r.week_start === ws);
   const ly = (() => { const t = new Date(ws + 'T12:00:00'); t.setDate(t.getDate() - 364); return rowFor(t.toISOString().slice(0, 10)); })();
   const typ = key => { const prev = numbers.slice(Math.max(0, idx - 8), idx).map(r => r[key]).filter(v => v != null).map(Number).sort((a, b) => a - b); return prev.length ? prev[Math.floor(prev.length / 2)] : null; };
-  const chg = (a, b, k) => { if (a == null || b == null) return ''; const d = Number(a) - Number(b), mm = METRICS[k];
+  const crosses = (k, from) => from && defs.some(d => d.status === 'approved' && fwd(d) && metricsOf(d).includes(k) && mondayOf(d.effective_date) > from && mondayOf(d.effective_date) <= ws);
+  const chg = (a, b, k, from) => { if (a == null || b == null) return '';
+    if (crosses(k, from)) return '<br><span class="defnote">old definition, not like for like</span>'; const d = Number(a) - Number(b), mm = METRICS[k];
     if (Math.abs(d) < 1e-9) return '<br><span class="delta flat">same</span>'; const cls = (d > 0 ? 'up' : 'down') === mm.good ? 'good' : 'bad';
     return `<br><span class="delta ${cls}">${d > 0 ? '▲' : '▼'} ${mm.fmt === short ? short(Math.abs(d)) : mm.full(Math.abs(d))}</span>`; };
   const cmpRows = ['arr', 'nrr', 'cash', 'overdue', 'leads', 'demo_within_hour', 'won_value', 'pipeline', 'tickets', 'sla', 'csat'].map(k => {
     const mm = METRICS[k], now = numbers[idx] && numbers[idx][k], lw = numbers[idx - 1] && numbers[idx - 1][k], lyv = ly && ly[k], ty = typ(k);
     const f = v => v == null ? '<span class="muted">n/a</span>' : mm.full(Number(v));
-    return [esc(mm.label), `<b>${f(now)}</b>`, f(lw) + chg(now, lw, k), f(lyv) + chg(now, lyv, k), f(ty) + chg(now, ty, k)]; });
+    const lwWeek = numbers[idx - 1] && numbers[idx - 1].week_start, tyWeek = numbers[Math.max(0, idx - 8)] && numbers[Math.max(0, idx - 8)].week_start;
+    return [esc(mm.label) + (defFor(k).length ? '<br><span class="defnote">definition changed ' + day(defFor(k).slice(-1)[0].effective_date) + '</span>' : ''), `<b>${f(now)}</b>`,
+      f(lw) + chg(now, lw, k, lwWeek), f(lyv) + chg(now, lyv, k, ly && ly.week_start), f(ty) + chg(now, ty, k, tyWeek)]; });
   const months = [...new Set(numbers.map(r => r.week_start.slice(0, 7)))];
   const mopt = sel => months.map(x => `<option value="${x}" ${sel === x ? 'selected' : ''}>${new Date(x + '-01T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</option>`).join('');
   const plabel = x => x.includes('Q') ? x.replace('-', ' ') : x.length === 7 ? new Date(x + '-01T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Week of ' + dayY(x);
@@ -616,7 +782,7 @@ function pageHistory(w) {
 }
 function postHistory() {
   const m = METRICS[hist.metric], data = aggregate(hist.metric, hist.grain, hist.from, hist.to);
-  if (m.agg === 'sum' && hist.grain !== 'week') barChart('ch-hist', labelsFor(data), [{ label: m.label, data: data.map(p => p.y), backgroundColor: C.navy }], m.fmt);
+  if (m.agg === 'sum' && hist.grain !== 'week') barChart('ch-hist', labelsFor(data), [{ label: m.label, data: data.map(p => p.y), backgroundColor: C.navy }], m.fmt, { cut: cutFor(hist.metric, data) });
   else lineChart('ch-hist', data, m.fmt, C.navy, { goal: m.goal, axis: true, fill: true });
   $('h-metric').onchange = e => { hist.metric = e.target.value; render(); };
   $('h-from').onchange = e => { hist.from = e.target.value; render(); };
@@ -624,6 +790,20 @@ function postHistory() {
   document.querySelectorAll('.grain').forEach(b => b.onclick = () => { hist.grain = b.dataset.g; render(); });
 }
 
+function defCard(d) {
+  const row = (l, v) => `<div class="dl">${l}</div><div>${v}</div>`;
+  return `<div class="defcard" id="def-${esc(d.id)}"><div class="dct"><b>${d.effective_date ? dayY(d.effective_date) : 'No date'} · ${metricsOf(d).map(ML).map(esc).join(', ')}</b>
+    <span class="status ${d.status === 'approved' ? 'ok' : 'warn'}">${d.status === 'approved' ? 'Approved' : 'Not yet approved'}</span></div><div class="dgrid">
+    ${row('Type of change', typeText(d))}${row('Before', esc(d.before))}${row('After', esc(d.after))}${row('Why', esc(d.why))}
+    ${row('In effect from', d.effective_date ? 'The digest for the week of ' + dayY(mondayOf(d.effective_date)) : '')}
+    ${row('History', histText(d))}${row('Impact', impactText(d, 9) || '<span class="muted">Recorded by the replay check when the change is made</span>')}
+    ${row('Decided by', d.status === 'approved' ? signedOff(d) + '. The approval covers the change and how history is handled.' : `<span class="muted">${esc(d.approver || 'Not named')} (not yet approved)</span>`)}
+    ${row('Digests already sent', 'Stay exactly as they were sent')}</div></div>`;
+}
+function scrollToDef() {
+  const id = window.__defTarget; if (!id) return; window.__defTarget = null;
+  setTimeout(() => { const el = $('def-' + id); if (el) { el.scrollIntoView({ block: 'center' }); el.style.boxShadow = '0 0 0 2px #F7C6C3'; } }, 60);
+}
 function pageSources() {
   const last = runs[0], sys = [...new Set(sources.map(s => s.system))], passed = checks.filter(c => c.ok).length;
   return `<div class="note">Challenge build: each dataset below is loaded from the Ledgerline data room exports (data as of Oct 31, 2026). In production the scheduled job pulls the same datasets from each system's API at the start of every run.</div>
@@ -645,10 +825,9 @@ function pageSources() {
     sources.map(s => [`<span class="sys">${esc(s.system)}</span>`, esc(s.dataset), esc(s.used_for), s.records.toLocaleString(), s.oldest_record ? `<span style="white-space:nowrap">${s.oldest_record.length === 7 ? s.oldest_record : dayY(s.oldest_record)}</span>` : '',
       s.newest_record ? `<span style="white-space:nowrap">${s.newest_record.length === 7 ? s.newest_record : dayY(s.newest_record)}</span>` : '',
       `<span class="status ${s.status === 'Current' ? 'ok' : 'bad'}">${esc(s.status)}</span>`, `<span class="small muted">${esc(s.fix || '')}</span>`]))}</div>
-  <div class="card mt"><h3>Definition changes <span class="hint">every change to how a number is counted, who signed it off, and when</span></h3>
-    ${tbl(['Effective', 'Metrics', 'Today', 'From now on', 'Why', 'Signed off', 'Status'], defs.map(d => [d.effective_date ? dayY(d.effective_date) : '', esc(d.metrics.split(';').join(', ')), esc(d.today), esc(d.from_now), esc(d.why),
-      d.approved_on ? `${esc(d.approver)}, ${esc(d.approver_role)}<br><span class="small muted">${esc(d.approved_on)}</span>` : `<span class="muted">${esc(d.approver)} (pending)</span>`,
-      `<span class="status ${d.status === 'approved' ? 'ok' : 'warn'}">${esc(d.status)}</span>`]), 'No definition changes yet. Every number is counted as it was at launch.')}</div>
+  <div class="mt">${feedbackCard(feedback, 'Feedback log', { week: true, fix: true })}</div>
+  <div class="card mt" id="defs"><h3>Definition changes <span class="hint">what changed, how, whether history was backfilled, the impact, and who approved it</span></h3>
+    ${defs.length ? defs.slice().reverse().map(defCard).join('') : '<div class="empty">No definition changes yet. Every number is counted as it was at launch.</div>'}</div>
   <div class="grid mt" style="grid-template-columns: 1fr 1.7fr">
     <div class="card"><h3>Run history</h3>${tbl(['Run', 'Trigger', 'Weeks ', 'Checks '], runs.slice(0, 12).map(r => [fmtDT(new Date(r.run_at)), esc(r.trigger), r.weeks_built, `${r.checks_passed} of ${r.checks_total}`]))}</div>
     <div class="card"><h3>Numbers checks <span class="hint">rebuilt from records, then tied to the reports finance and support already trust</span></h3>
@@ -663,12 +842,15 @@ function matchReview() {
   let who = 'Dalia Sterling'; try { who = localStorage.getItem('reviewer') || who; } catch (e) {}
   const decided = id => overrides.filter(o => o.payment_id === id).slice(-1)[0];
   const rows = rec.map(r => { const d = decided(r.payment_id);
-    return [esc(r.payer), day(r.received), usd(r.amount), r.likely_invoice ? `${esc(r.likely_invoice)}<br><span class="small muted">${esc(r.how || '')}</span>` : '<span class="muted">no match</span>',
+    const sug = r.suggested || r.likely_invoice;
+    return [esc(r.payer), day(r.received), r.waiting_days != null ? `<span style="color:${r.waiting_days > 5 ? 'var(--bad)' : 'inherit'}">${r.waiting_days} days</span>` : '', usd(r.amount),
+      sug ? `${esc(sug)}${r.suggested_customer || r.likely_customer ? `<br><span class="small muted">${esc(r.suggested_customer || r.likely_customer)}</span>` : ''}` : '<span class="muted">no match</span>',
+      `<span class="small">${esc(r.reason || r.how || '')}</span>`,
       d ? `<span class="status ok">${d.invoice_id && d.invoice_id !== 'none' ? 'Set to ' + esc(d.invoice_id) : 'No match'}</span><br><span class="small muted">${esc(d.decided_by)}</span>`
-        : `<span style="white-space:nowrap">${r.likely_invoice ? `<button class="btn mbtn" data-p="${r.payment_id}" data-i="${esc(r.likely_invoice)}">Confirm</button> ` : ''}<button class="btn mbtn" data-p="${r.payment_id}" data-i="?">Correct</button> <button class="btn mbtn" data-p="${r.payment_id}" data-i="none">No match</button></span>`]; });
+        : `<span style="white-space:nowrap">${sug ? `<button class="btn mbtn" data-p="${r.payment_id}" data-i="${esc(sug)}">Confirm</button> ` : ''}<button class="btn mbtn" data-p="${r.payment_id}" data-i="?">Correct</button> <button class="btn mbtn" data-p="${r.payment_id}" data-i="none">No match</button></span>`]; });
   return `<div class="card mt"><h3>Match review <span class="hint">payments received but not yet applied, week of ${day(current.week_start)}. Decisions apply on the next run.</span></h3>
     <div class="toolbar"><span class="small muted">Reviewing as</span><select id="reviewer">${['Dalia Sterling', 'Marcus Bell'].map(n => `<option ${n === who ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-    ${tbl(['Payer', 'Received', 'Amount ', 'Suggested invoice', 'Decision'], rows, 'No unapplied payments this week.')}</div>`;
+    ${tbl(['Payer', 'Received', 'Waiting', 'Amount ', 'Suggested invoice', 'Why a person is needed', 'Decision'], rows, 'No unapplied payments this week.')}</div>`;
 }
 function wireMatches() {
   const sel = $('reviewer'); if (!sel) return;
@@ -699,32 +881,69 @@ function render() {
   if (post) post();
   document.querySelectorAll('.rng').forEach(b => b.onclick = () => { range = Number(b.dataset.r); render(); });
   if (route === 'digest') wireDigest();
-  if (route === 'sources') wireMatches();
+  if (route === 'sources' || route === 'cash') wireMatches();
+  document.querySelectorAll('.fixbtn').forEach(b => b.onclick = async () => {
+    const patch = { status: 'fixed', resolved_at: new Date().toISOString() };
+    const { error } = await db.from('digest_feedback').update(patch).eq('id', Number(b.dataset.id));
+    if (error) return toast('Could not save: ' + error.message);
+    Object.assign(feedback.find(f => String(f.id) === b.dataset.id) || {}, patch); render(); toast('Marked fixed');
+  });
 }
 
 // ---------- digest actions ----------
 function slackText() {
   if (current.edited_summary) return current.edited_summary;
   const s = activeSummary(), w = current.payload, own = x => x.owner ? ` (${x.owner.split(',')[0]})` : '';
-  return [`*Ledgerline Monday Digest, week of ${day(w.week_start)}*`, s.headline, '', '*What changed*', ...s.changes.map(c => `• ${c.text}${own(c)}`),
-    '', '*Needs attention*', ...s.needs_attention.map(x => `• ${typeof x === 'string' ? x : x.text}${own(x)}`),
+  if (!s) return '';
+  const lines = (arr, prefix) => arr.map((x, i) => ({ x, d: decisionFor(prefix + i) })).filter(o => !(o.d && o.d.verdict === 'wrong' && o.d.action === 'remove'))
+    .map(o => `• ${o.d && o.d.verdict === 'wrong' && o.d.action === 'correct' ? o.d.corrected_text : lineText(o.x)}${own(o.x)}`);
+  const asks = [...s.changes.map((x, i) => [x, decisionFor('change-' + i)]), ...s.needs_attention.map((x, i) => [x, decisionFor('attention-' + i)])]
+    .filter(([, d]) => d && d.verdict === 'wrong' && d.action === 'ask').map(([x, d]) => `• ${(x.owner || 'Owner').split(',')[0]}: ${d.corrected_text}`);
+  return [`*Ledgerline Monday Digest, week of ${day(w.week_start)}*`, s.headline, '', '*What changed*', ...lines(s.changes, 'change-'),
+    '', '*Needs attention*', ...lines(s.needs_attention, 'attention-'),
+    ...(asks.length ? ['', '*Questions for owners* (please reply in this thread)', ...asks] : []),
     '', `Full digest: ${location.origin}${location.pathname}?week=${w.week_start}#overview`].join('\n');
 }
 function wireDigest() {
-  document.querySelectorAll('.fb').forEach(span => span.querySelectorAll('button').forEach(b => b.onclick = async () => {
-    const verdict = b.classList.contains('right') ? 'right' : 'wrong';
-    const note = verdict === 'wrong' ? prompt('What is wrong with this line? (optional)') : null;
-    const { error } = await db.from('digest_feedback').insert({ week_start: current.week_start, item: span.dataset.key, verdict, note });
-    if (error) return toast('Could not save: ' + error.message);
-    span.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); toast('Feedback saved');
-  }));
+  const save = async row => {
+    const full = { week_start: current.week_start, reviewer: userEmail, status: row.verdict === 'right' ? 'closed' : 'open', ...row };
+    const { data, error } = await db.from('digest_feedback').insert(full).select('id').single();
+    if (error) { toast('Could not save: ' + error.message); return false; }
+    feedback.push({ ...full, id: data && data.id, created_at: new Date().toISOString() }); render(); return true;
+  };
+  document.querySelectorAll('.fb').forEach(span => {
+    const key = span.dataset.key, line = lineFor(key);
+    const r = span.querySelector('.right'); if (r) r.onclick = () => save({ item: key, verdict: 'right', line_text: lineText(line), area: line.metric, owner: line.owner })
+      .then(ok => ok && toast('Marked right'));
+    span.querySelector('.wrong').onclick = () => { const pn = $('panel-' + key); pn.style.display = pn.style.display === 'none' ? 'block' : 'none'; };
+  });
+  document.querySelectorAll('.fbpanel').forEach(pn => {
+    const key = pn.dataset.key, line = lineFor(key), st = { reason: (decisionFor(key) || {}).reason, action: (decisionFor(key) || {}).action };
+    const box = pn.querySelector('.fbtext'), ta = pn.querySelector('.fbt'), lab = pn.querySelector('.fblabel'), err = pn.querySelector('.err2');
+    pn.querySelectorAll('[data-reason]').forEach(b => b.onclick = () => { st.reason = b.dataset.reason; pn.querySelectorAll('[data-reason]').forEach(x => x.classList.toggle('on', x === b));
+      $('fixer-' + key).textContent = 'Fixed by: ' + fixerFor(st.reason); err.textContent = ''; });
+    pn.querySelectorAll('[data-action]').forEach(b => b.onclick = () => { st.action = b.dataset.action; pn.querySelectorAll('[data-action]').forEach(x => x.classList.toggle('on', x === b));
+      box.style.display = st.action === 'remove' ? 'none' : 'block'; err.textContent = '';
+      if (st.action === 'correct') { lab.textContent = 'Corrected line'; if (!ta.value) ta.value = lineText(line); }
+      if (st.action === 'ask') { lab.textContent = 'Question for ' + (line.owner || 'the owner').split(',')[0]; if (ta.value === lineText(line)) ta.value = ''; ta.placeholder = 'What should they confirm or explain?'; } });
+    pn.querySelector('.fbcancel').onclick = () => { pn.style.display = 'none'; };
+    pn.querySelector('.fbsave').onclick = async () => {
+      if (!st.reason) { err.textContent = "Choose what's wrong"; return; }
+      if (!st.action) { err.textContent = 'Choose what to do in the post'; return; }
+      if (st.action !== 'remove' && !ta.value.trim()) { err.textContent = st.action === 'ask' ? 'Write the question' : 'Write the corrected line'; return; }
+      const ok = await save({ item: key, verdict: 'wrong', line_text: lineText(line), area: line.metric, owner: line.owner, reason: st.reason, action: st.action,
+        corrected_text: st.action === 'remove' ? null : ta.value.trim(), fixer: fixerFor(st.reason), note: pn.querySelector('.fbn').value.trim() || null });
+      if (ok) toast('Saved. The Slack post is updated');
+    };
+  });
   const edit = $('btn-edit'); if (!edit) return;
   edit.onclick = () => { $('editor').style.display = 'block'; $('edit-text').value = slackText(); edit.style.display = 'none'; };
   $('btn-copy').onclick = async () => { const box = $('edit-text'); await navigator.clipboard.writeText(box && box.offsetParent ? box.value : slackText()); toast('Copied. Paste into Slack'); };
   $('btn-approve').onclick = async () => {
     if (activeSummary().unverified_count && !confirm('Some numbers are marked to check. Approve anyway?')) return;
     const box = $('edit-text');
-    const patch = { status: 'approved', reviewed_at: new Date().toISOString(), edited_summary: box && box.offsetParent ? box.value : null, reviewer_note: $('note') ? $('note').value || null : null };
+    const hasDecisions = feedback.some(f => f.week_start === current.week_start && f.verdict === 'wrong');
+    const patch = { status: 'approved', reviewed_at: new Date().toISOString(), edited_summary: box && box.offsetParent ? box.value : (hasDecisions ? slackText() : null), reviewer_note: $('note') ? $('note').value || null : null };
     const { error } = await db.from('digests').update(patch).eq('week_start', current.week_start);
     if (error) return toast('Could not approve: ' + error.message);
     Object.assign(current, patch); const li = weekList.find(x => x.week_start === current.week_start); if (li) li.status = 'approved';
@@ -761,7 +980,7 @@ async function start() {
     $('so2').onclick = async () => { await db.auth.signOut(); location.reload(); };
     return;
   }
-  const [d, c, n, s, r, o, st, df] = await Promise.all([
+  const [d, c, n, s, r, o, st, df, fbk] = await Promise.all([
     db.from('digests').select('week_start,status,summary_written_at').order('week_start', { ascending: false }),
     db.from('numbers_checks').select('*').order('id'),
     db.from('weekly_numbers').select('*').order('week_start'),
@@ -769,10 +988,11 @@ async function start() {
     db.from('pipeline_runs').select('*').order('run_at', { ascending: false }).limit(20),
     db.from('match_overrides').select('*').order('created_at'),
     db.from('app_settings').select('*'),
-    db.from('definition_changes').select('*').order('effective_date')]);
+    db.from('definition_changes').select('*').order('effective_date'),
+    db.from('digest_feedback').select('*').order('created_at')]);
   if (d.error) { app.innerHTML = `<div class="err">Could not read digests: ${esc(d.error.message)}. Run scripts/build_digests.py first.</div>`; return; }
   weekList = d.data; checks = c.data || []; numbers = n.data || []; sources = s.data || []; runs = r.data || [];
-  overrides = (o && o.data) || []; defs = (df && df.data) || []; settings = Object.fromEntries(((st && st.data) || []).map(x => [x.key, x.value]));
+  overrides = (o && o.data) || []; defs = (df && df.data) || []; feedback = (fbk && fbk.data) || []; settings = Object.fromEntries(((st && st.data) || []).map(x => [x.key, x.value]));
   if (!weekList.length) { app.innerHTML = '<div class="err">No digests yet. Run scripts/build_digests.py.</div>'; return; }
   route = (location.hash || '#overview').slice(1) || 'overview';
   renderFresh(); fillWeeks();
@@ -780,7 +1000,7 @@ async function start() {
   await loadWeek((weekList.find(x => x.week_start === want) || weekList[0]).week_start);
   weekSel.onchange = () => loadWeek(weekSel.value);
   $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
-  window.onhashchange = () => { route = location.hash.slice(1) || 'overview'; render(); window.scrollTo(0, 0); };
+  window.onhashchange = () => { route = location.hash.slice(1) || 'overview'; render(); window.scrollTo(0, 0); scrollToDef(); };
 }
 function showLogin() {
   $('login').style.display = 'grid';

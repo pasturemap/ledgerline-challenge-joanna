@@ -1,1 +1,2 @@
-id,effective_date,metrics,today,from_now,why,approver,approver_role,approved_on,status
+id,effective_date,metrics,change_type,before,after,old_source,new_source,why,history,history_from,approver,approver_role,approved_on,status
+response-clock-not-yet-due,2026-10-26,sla;ent_missed;ent_within_hour,calculation,A ticket with no reply when the digest runs counts as missed even if it arrived at the weekend,A ticket with no reply counts as missed only once its working-hours clock (8am to 6pm Central on weekdays) passes the target; until then it shows as not due yet,The SLA policy covers 8am to 6pm Central on weekdays so teams are not penalised for hours with no cover,backfilled,2026-07-06,Sam Whitfield,Head of Support,,proposed

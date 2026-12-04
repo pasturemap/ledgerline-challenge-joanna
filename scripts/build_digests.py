@@ -37,16 +37,18 @@ SOURCES = [
      "A super admin opens the Monday Digest private app, copies the token from the Auth tab, updates HUBSPOT_TOKEN."),
     ("HubSpot", "deals", "opportunities", "created_date", "Pipeline, bookings, losses", "Same connection as leads."),
     ("Zendesk", "tickets (no ticket text)", "tickets", "created_at", "Tickets, response target, satisfaction, topic tags",
-     "Admin Center, Apps and integrations, APIs, Zendesk API: add a new token, update ZENDESK_TOKEN. Topics come from Zendesk tags; ticket text is never pulled."),
+     "Admin Center, Apps and integrations, APIs, Zendesk API: add a new token, update ZENDESK_TOKEN. Topics, escalation flags and the invoice numbers a ticket names come from Zendesk tags; ticket text is never pulled."),
     ("Zendesk", "monthly support report", "tickets_monthly", "month", "Support check (must tie), history before July 2026",
      "Same connection as tickets."),
     ("Finance", "monthly ARR bridge", "arr_movements_monthly", "month", "ARR and retention check (must tie)",
      "Updated by finance after month-end close."),
+    ("Zendesk", "help centre articles (titles and dates)", "help_center_articles", "last_updated", "Whether a topic surge has out-of-date help articles",
+     "Same connection as tickets. Article text is not stored."),
 ]
 DAILY = {"payments", "leads", "tickets"}
 
 TABLES = ["contracts", "customers", "invoices", "payments", "ar_aging", "arr_movements_monthly",
-          "leads", "opportunities", "tickets", "tickets_monthly"]
+          "leads", "opportunities", "tickets", "tickets_monthly", "help_center_articles"]
 
 SCHEMA = """
 create table if not exists public.digests (
@@ -100,9 +102,11 @@ drop policy if exists "public insert" on public.match_overrides;
 create policy "public insert" on public.match_overrides for insert to authenticated with check (public.is_allowed());
 grant select, insert on public.match_overrides to authenticated;
 grant usage, select on sequence public.match_overrides_id_seq to authenticated;
-create table if not exists public.definition_changes (
-    id text primary key, effective_date date, metrics text, today text, from_now text, why text,
-    approver text, approver_role text, approved_on text, status text
+drop table if exists public.definition_changes;
+create table public.definition_changes (
+    id text primary key, effective_date date, metrics text, change_type text, before text, after text,
+    old_source text, new_source text, why text, history text, history_from text,
+    approver text, approver_role text, approved_on text, status text, impact jsonb
 );
 alter table public.definition_changes enable row level security;
 drop policy if exists "approved read" on public.definition_changes;
@@ -127,6 +131,18 @@ create table if not exists public.digest_feedback (
 
 alter table public.digests enable row level security;
 alter table public.numbers_checks enable row level security;
+-- What the reviewer decided about a line, and who fixes it going forward
+alter table public.digest_feedback add column if not exists line_text text;
+alter table public.digest_feedback add column if not exists area text;
+alter table public.digest_feedback add column if not exists owner text;
+alter table public.digest_feedback add column if not exists reason text;
+alter table public.digest_feedback add column if not exists action text;
+alter table public.digest_feedback add column if not exists corrected_text text;
+alter table public.digest_feedback add column if not exists fixer text;
+alter table public.digest_feedback add column if not exists reviewer text;
+alter table public.digest_feedback add column if not exists status text default 'open';
+alter table public.digest_feedback add column if not exists resolved_note text;
+alter table public.digest_feedback add column if not exists resolved_at timestamptz;
 alter table public.digest_feedback enable row level security;
 
 drop policy if exists "public read" on public.digests;
@@ -147,6 +163,9 @@ create policy "public read" on public.digest_feedback for select to authenticate
 drop policy if exists "public insert" on public.digest_feedback;
 create policy "public insert" on public.digest_feedback for insert to authenticated with check (public.is_allowed());
 grant select, insert on public.digest_feedback to authenticated;
+drop policy if exists "review update" on public.digest_feedback;
+create policy "review update" on public.digest_feedback for update to authenticated using (public.is_allowed()) with check (public.is_allowed());
+grant update (status, resolved_note, resolved_at) on public.digest_feedback to authenticated;
 grant usage, select on sequence public.digest_feedback_id_seq to authenticated;
 """
 
@@ -183,6 +202,9 @@ def main():
         for stmt in [s for s in schema.split(";") if s.strip()]:
             conn.execute(text(stmt))
     raw = {t: pd.read_sql(f'select * from public."{t}"', engine) for t in TABLES + ["match_overrides"]}
+    releases_file = Path(__file__).resolve().parent.parent / "config" / "releases.csv"
+    if releases_file.exists():
+        raw["releases"] = pd.read_csv(releases_file)
     weeks, checks = build_all(raw)
 
     ai = "on" if os.getenv("AI_DRAFTS", "off").strip().lower() == "on" else "off"
@@ -191,12 +213,14 @@ def main():
     now = pd.Timestamp.now(tz="UTC")
     with engine.begin() as conn:
         conn.execute(text("delete from public.definition_changes"))
-        for r in defs.itertuples():
-            conn.execute(text("""insert into public.definition_changes
-                (id, effective_date, metrics, today, from_now, why, approver, approver_role, approved_on, status)
-                values (:id, :ed, :m, :t, :f, :w, :a, :ar, :ao, :s)"""),
-                {"id": r.id, "ed": r.effective_date, "m": r.metrics, "t": r.today, "f": r.from_now, "w": r.why,
-                 "a": r.approver, "ar": r.approver_role, "ao": r.approved_on, "s": r.status})
+        cols = ["id", "effective_date", "metrics", "change_type", "before", "after", "old_source", "new_source", "why",
+                "history", "history_from", "approver", "approver_role", "approved_on", "status"]
+        for r in defs.to_dict("records"):
+            row = {c: (str(r.get(c, "")).strip() or None) for c in cols}
+            impact_file = changes_file.parent / "impact" / f"{r.get('id', '')}.json"
+            row["impact"] = impact_file.read_text() if impact_file.exists() else None
+            conn.execute(text(f"""insert into public.definition_changes ({", ".join(cols)}, impact)
+                values ({", ".join(":" + c for c in cols)}, cast(:impact as jsonb))"""), row)
         conn.execute(text("""insert into public.app_settings (key, value, updated_at) values ('ai_drafts', :v, now())
                              on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at"""), {"v": ai})
         for w in weeks:

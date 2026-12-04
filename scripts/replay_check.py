@@ -14,6 +14,7 @@ pass or fail only: no customer names or amounts are printed.
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -27,9 +28,18 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 BASELINE = ROOT / "tests" / "baseline.json"
 CHANGES = ROOT / "definitions" / "changes.csv"
+IMPACT = ROOT / "definitions" / "impact"
+COLUMNS = ["id", "effective_date", "metrics", "change_type", "before", "after", "old_source", "new_source", "why",
+           "history", "history_from", "approver", "approver_role", "approved_on", "status"]
+REQUIRED = ["effective_date", "metrics", "change_type", "before", "after", "why", "history",
+            "approver", "approver_role", "approved_on"]
+TYPES = {"calculation", "data source", "both"}
+HISTORY = {"backfilled", "forward only"}
+# Numbers worked out from another number move with it, so the record only needs the main one.
+FOLLOWS = {"arr": ["arr_change"]}
 WEEKS = 4
 TABLES = ["contracts", "customers", "invoices", "payments", "ar_aging", "arr_movements_monthly",
-          "leads", "opportunities", "tickets", "tickets_monthly"]
+          "leads", "opportunities", "tickets", "tickets_monthly", "help_center_articles"]
 
 
 def load():
@@ -39,6 +49,8 @@ def load():
         if not files:
             sys.exit(f"Missing data/{t}.csv")
         raw[t] = pd.read_csv(files[0], low_memory=False)
+    if (ROOT / "config" / "releases.csv").exists():
+        raw["releases"] = pd.read_csv(ROOT / "config" / "releases.csv")
     return raw
 
 
@@ -53,11 +65,34 @@ def snapshot():
     }
 
 
+def monday(day):
+    d = pd.Timestamp(day)
+    return (d - pd.Timedelta(days=d.weekday())).strftime("%Y-%m-%d")
+
+
 def approved_changes():
+    """Approved rows with every field the digest needs to explain the change, and a list of incomplete ones."""
     if not CHANGES.exists():
-        return pd.DataFrame(columns=["id", "metrics", "status", "approved_on", "approver"])
+        return pd.DataFrame(columns=COLUMNS), []
     df = pd.read_csv(CHANGES, dtype=str).fillna("")
-    return df[(df.status.str.lower() == "approved") & (df.approved_on.str.strip() != "") & (df.approver.str.strip() != "")]
+    for c in COLUMNS:
+        if c not in df.columns:
+            df[c] = ""
+    df = df[df.status.str.strip().str.lower() == "approved"]
+    ok, incomplete = [], []
+    for r in df.to_dict("records"):
+        missing = [c for c in REQUIRED if not str(r[c]).strip()]
+        if r["change_type"].strip().lower() not in TYPES:
+            missing.append("change_type (calculation, data source or both)")
+        if r["history"].strip().lower() not in HISTORY:
+            missing.append("history (backfilled or forward only)")
+        if r["history"].strip().lower() == "backfilled" and not r["history_from"].strip():
+            missing.append("history_from")
+        if r["change_type"].strip().lower() in ("data source", "both") and not r["new_source"].strip():
+            missing.append("new_source")
+        (incomplete if missing else ok).append((r, missing))
+    good = pd.DataFrame([r for r, _ in ok], columns=COLUMNS)
+    return good, [f"'{r['id']}' is marked approved but is missing: {', '.join(m)}" for r, m in incomplete]
 
 
 def same(a, b):
@@ -68,7 +103,7 @@ def same(a, b):
 
 def main():
     current = snapshot()
-    ok_changes = approved_changes()
+    ok_changes, incomplete = approved_changes()
     if "--save-baseline" in sys.argv:
         BASELINE.parent.mkdir(exist_ok=True)
         current["changes_included"] = sorted(ok_changes.id.tolist())
@@ -80,14 +115,26 @@ def main():
     base = json.loads(BASELINE.read_text())
 
     # Signed-off definition changes not yet in the baseline: their metrics may move, nothing else may.
+    # A forward-only change (new data with no history) may move its metrics only from its effective week on;
+    # earlier weeks keep the old definition and must match the baseline exactly.
     pending = ok_changes[~ok_changes.id.isin(base.get("changes_included", []))]
-    allowed = set(m.strip() for ms in pending.metrics for m in ms.split(";") if m.strip())
-    if len(pending):
-        for r in pending.itertuples():
-            print(f"note signed-off definition change '{r.id}' ({r.approver}, {r.approved_on}) allows: {r.metrics}")
+    rules = []
+    for r in pending.itertuples():
+        mets = set(m.strip() for m in r.metrics.split(";") if m.strip())
+        mets |= {f for m in list(mets) for f in FOLLOWS.get(m, [])}
+        start = monday(r.effective_date) if r.history.strip().lower() == "forward only" else ""
+        rules.append((mets, start))
+        print(f"note signed-off definition change '{r.id}' ({r.approver}, {r.approved_on}, {r.history}) allows: {r.metrics}")
+    allowed = set().union(*[m for m, _ in rules]) if rules else set()
+
+    def allowed_in(week):
+        return set().union(*[m for m, start in rules if not start or week >= start]) if rules else set()
 
     problems = 0
     expected = 0
+    for msg in incomplete:
+        print(f"FAIL definition change {msg}")
+        problems += 1
     by_week = {r["week_start"]: r for r in current["weeks"]}
     for old in base["weeks"]:
         new = by_week.get(old["week_start"])
@@ -96,7 +143,7 @@ def main():
             problems += 1
             continue
         moved = [k for k in SERIES if k in old and not same(old[k], new.get(k))]
-        surprise = [k for k in moved if k not in allowed]
+        surprise = [k for k in moved if k not in allowed_in(old["week_start"])]
         if surprise:
             print(f"FAIL week {old['week_start']}: {len(surprise)} number(s) changed with no signed-off definition change ({', '.join(surprise)})")
             problems += len(surprise)
@@ -125,6 +172,28 @@ def main():
         problems += len(changed)
     else:
         print(f"ok   numbers checks: all {len(old_checks)} unchanged")
+
+    # Record the impact of each signed-off change: the latest week's number the old way and the new way.
+    # The digest shows it to readers. In GitHub the file must already be committed and match.
+    if len(pending) and base["weeks"]:
+        last = base["weeks"][-1]
+        rebuilt = by_week.get(last["week_start"], {})
+        IMPACT.mkdir(parents=True, exist_ok=True)
+        for r in pending.itertuples():
+            mets = [m.strip() for m in r.metrics.split(";") if m.strip() in SERIES]
+            impact = {"week": last["week_start"], "metrics": {
+                m: {"old": None if last.get(m) is None else round(float(last[m]), 2),
+                    "new": None if rebuilt.get(m) is None else round(float(rebuilt[m]), 2)} for m in mets}}
+            f = IMPACT / f"{r.id}.json"
+            saved = json.loads(f.read_text()) if f.exists() else None
+            if saved == impact:
+                print(f"ok   impact for '{r.id}' recorded and current")
+            elif os.getenv("GITHUB_ACTIONS"):
+                print(f"FAIL impact for '{r.id}' is not recorded. Run the replay check on your computer and commit definitions/impact/{r.id}.json")
+                problems += 1
+            else:
+                f.write_text(json.dumps(impact, indent=1))
+                print(f"note impact for '{r.id}' written to definitions/impact/{r.id}.json: commit this file with the change")
 
     if problems:
         print(f"\nREPLAY FAILED: {problems} difference(s). Do not merge this change.")

@@ -114,8 +114,11 @@ def load_file(engine, path: Path):
         # Ticket text stays in Zendesk: tag topics now, then drop the text and requester details before storing.
         from digest_engine import ticket_tags
         tags = ticket_tags(df)
-        df["topic"], df["sensitive"] = tags["topic"], tags["sensitive"]
+        for c in tags.columns:   # topic, sensitive, invoice numbers named, money question
+            df[c] = tags[c]
         df = df.drop(columns=[c for c in ("subject", "body", "requester_name", "requester_email") if c in df.columns])
+    if table == "help_center_articles" and "body" in df.columns:
+        df = df.drop(columns=["body"])   # only titles and dates are needed
         print("  tickets: topics tagged, ticket text and requester details removed before loading")
 
     try:

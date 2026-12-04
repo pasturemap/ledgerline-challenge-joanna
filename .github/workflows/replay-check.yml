@@ -1,0 +1,19 @@
+name: Replay check
+
+# Runs on every proposed change. The change can only be merged if it reproduces the
+# last four approved weeks exactly. Needs no secrets and no database access.
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Rebuild the last four approved weeks and compare
+        run: python scripts/replay_check.py

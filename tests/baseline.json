@@ -1,0 +1,446 @@
+{
+ "weeks": [
+  {
+   "week_start": "2026-10-05",
+   "arr": 8534952.0,
+   "arr_change": 63312.0,
+   "cash": 139195.0,
+   "overdue": 605320.0,
+   "leads": 69.0,
+   "lead_reply": 5.35,
+   "pipeline": 753352.0,
+   "won_value": 74736.0,
+   "tickets": 48.0,
+   "sla": 70.83333333333334,
+   "csat": 87.5,
+   "ent_missed": 3.0,
+   "nrr": 97.26495548000888,
+   "demo_within_hour": 3.225806451612903,
+   "backlog": 64.0,
+   "customers": 397.0,
+   "new_arr": 74736.0,
+   "expansion_arr": 4896.0,
+   "contraction_arr": -5712.0,
+   "lost_arr": -10608.0,
+   "demo_requests": 31.0,
+   "ent_within_hour": 72.72727272727273,
+   "unmatched_cash": 106860.0,
+   "likely_paid": 65304.0,
+   "customers_lost": 1.0,
+   "customers_won": 2.0
+  },
+  {
+   "week_start": "2026-10-12",
+   "arr": 8543688.0,
+   "arr_change": 8736.0,
+   "cash": 239123.0,
+   "overdue": 792750.0,
+   "leads": 67.0,
+   "lead_reply": 7.3,
+   "pipeline": 782480.0,
+   "won_value": 13872.0,
+   "tickets": 54.0,
+   "sla": 62.96296296296296,
+   "csat": 94.44444444444444,
+   "ent_missed": 5.0,
+   "nrr": 97.30927074876547,
+   "demo_within_hour": 0.0,
+   "backlog": 66.0,
+   "customers": 397.0,
+   "new_arr": 13872.0,
+   "expansion_arr": 1632.0,
+   "contraction_arr": 0.0,
+   "lost_arr": -6768.0,
+   "demo_requests": 24.0,
+   "ent_within_hour": 61.53846153846154,
+   "unmatched_cash": 246960.0,
+   "likely_paid": 192084.0,
+   "customers_lost": 1.0,
+   "customers_won": 1.0
+  },
+  {
+   "week_start": "2026-10-19",
+   "arr": 8537448.0,
+   "arr_change": -6240.0,
+   "cash": 97319.0,
+   "overdue": 744701.0,
+   "leads": 62.0,
+   "lead_reply": 4.833333333333333,
+   "pipeline": 657480.0,
+   "won_value": 0.0,
+   "tickets": 52.0,
+   "sla": 71.15384615384616,
+   "csat": 69.23076923076923,
+   "ent_missed": 2.0,
+   "nrr": 97.53527790900243,
+   "demo_within_hour": 6.451612903225806,
+   "backlog": 65.0,
+   "customers": 397.0,
+   "new_arr": 0.0,
+   "expansion_arr": 3264.0,
+   "contraction_arr": -9504.0,
+   "lost_arr": 0.0,
+   "demo_requests": 31.0,
+   "ent_within_hour": 77.77777777777779,
+   "unmatched_cash": 150216.0,
+   "likely_paid": 140424.0,
+   "customers_lost": 0.0,
+   "customers_won": 0.0
+  },
+  {
+   "week_start": "2026-10-26",
+   "arr": 8529288.0,
+   "arr_change": -8160.0,
+   "cash": 77764.0,
+   "overdue": 633245.0,
+   "leads": 53.0,
+   "lead_reply": 3.45,
+   "pipeline": 617000.0,
+   "won_value": 24480.0,
+   "tickets": 54.0,
+   "sla": 68.51851851851852,
+   "csat": 75.0,
+   "ent_missed": 4.0,
+   "nrr": 96.96649607236373,
+   "demo_within_hour": 3.3333333333333335,
+   "backlog": 73.0,
+   "customers": 396.0,
+   "new_arr": 24480.0,
+   "expansion_arr": 0.0,
+   "contraction_arr": 0.0,
+   "lost_arr": -32640.0,
+   "demo_requests": 30.0,
+   "ent_within_hour": 73.33333333333333,
+   "unmatched_cash": 87335.0,
+   "likely_paid": 78348.0,
+   "customers_lost": 2.0,
+   "customers_won": 1.0
+  }
+ ],
+ "flag_counts": {
+  "2026-10-05": 6,
+  "2026-10-12": 7,
+  "2026-10-19": 7,
+  "2026-10-26": 9
+ },
+ "checks": [
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-01",
+   "ok": true,
+   "digest": "closing $5,976,900"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-02",
+   "ok": true,
+   "digest": "closing $6,074,220"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-03",
+   "ok": true,
+   "digest": "closing $6,177,480"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-04",
+   "ok": true,
+   "digest": "closing $6,172,980"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-05",
+   "ok": true,
+   "digest": "closing $6,228,000"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-06",
+   "ok": true,
+   "digest": "closing $6,325,440"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-07",
+   "ok": true,
+   "digest": "closing $6,334,860"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-08",
+   "ok": true,
+   "digest": "closing $6,357,360"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-09",
+   "ok": true,
+   "digest": "closing $6,437,820"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-10",
+   "ok": true,
+   "digest": "closing $6,538,080"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-11",
+   "ok": true,
+   "digest": "closing $6,700,140"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2023-12",
+   "ok": true,
+   "digest": "closing $6,760,320"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-01",
+   "ok": true,
+   "digest": "closing $6,785,100"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-02",
+   "ok": true,
+   "digest": "closing $6,785,580"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-03",
+   "ok": true,
+   "digest": "closing $6,811,380"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-04",
+   "ok": true,
+   "digest": "closing $6,912,480"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-05",
+   "ok": true,
+   "digest": "closing $7,002,300"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-06",
+   "ok": true,
+   "digest": "closing $7,066,080"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-07",
+   "ok": true,
+   "digest": "closing $7,073,520"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-08",
+   "ok": true,
+   "digest": "closing $7,126,440"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-09",
+   "ok": true,
+   "digest": "closing $7,172,460"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-10",
+   "ok": true,
+   "digest": "closing $7,248,900"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-11",
+   "ok": true,
+   "digest": "closing $7,311,600"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2024-12",
+   "ok": true,
+   "digest": "closing $7,338,900"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-01",
+   "ok": true,
+   "digest": "closing $7,437,384"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-02",
+   "ok": true,
+   "digest": "closing $7,554,204"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-03",
+   "ok": true,
+   "digest": "closing $7,597,272"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-04",
+   "ok": true,
+   "digest": "closing $7,574,604"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-05",
+   "ok": true,
+   "digest": "closing $7,716,408"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-06",
+   "ok": true,
+   "digest": "closing $7,795,668"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-07",
+   "ok": true,
+   "digest": "closing $7,893,888"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-08",
+   "ok": true,
+   "digest": "closing $7,913,580"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-09",
+   "ok": true,
+   "digest": "closing $7,985,724"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-10",
+   "ok": true,
+   "digest": "closing $8,065,920"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-11",
+   "ok": true,
+   "digest": "closing $8,102,664"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2025-12",
+   "ok": true,
+   "digest": "closing $8,180,160"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-01",
+   "ok": true,
+   "digest": "closing $8,218,152"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-02",
+   "ok": true,
+   "digest": "closing $8,228,580"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-03",
+   "ok": true,
+   "digest": "closing $8,284,668"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-04",
+   "ok": true,
+   "digest": "closing $8,326,896"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-05",
+   "ok": true,
+   "digest": "closing $8,372,508"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-06",
+   "ok": true,
+   "digest": "closing $8,385,384"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-07",
+   "ok": true,
+   "digest": "closing $8,403,168"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-08",
+   "ok": true,
+   "digest": "closing $8,417,988"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-09",
+   "ok": true,
+   "digest": "closing $8,465,928"
+  },
+  {
+   "check": "ARR movements match the monthly ARR file",
+   "period": "2026-10",
+   "ok": true,
+   "digest": "closing $8,529,288"
+  },
+  {
+   "check": "Net revenue retention matches the ARR file (board figure: 97.0%)",
+   "period": "12 months to 2026-10",
+   "ok": true,
+   "digest": "97.0%"
+  },
+  {
+   "check": "Overdue invoices match the QuickBooks aging report",
+   "period": "2026-10-31",
+   "ok": true,
+   "digest": "54 invoices, $633,245"
+  },
+  {
+   "check": "Tickets, response target and satisfaction match the monthly support report",
+   "period": "2026-07",
+   "ok": true,
+   "digest": "285 tickets, 67% on time, 82% satisfied"
+  },
+  {
+   "check": "Tickets, response target and satisfaction match the monthly support report",
+   "period": "2026-08",
+   "ok": true,
+   "digest": "245 tickets, 68% on time, 76% satisfied"
+  },
+  {
+   "check": "Tickets, response target and satisfaction match the monthly support report",
+   "period": "2026-09",
+   "ok": true,
+   "digest": "279 tickets, 74% on time, 82% satisfied"
+  },
+  {
+   "check": "Tickets, response target and satisfaction match the monthly support report",
+   "period": "2026-10",
+   "ok": true,
+   "digest": "232 tickets, 69% on time, 84% satisfied"
+  },
+  {
+   "check": "Receipt matching guesses vs where finance later applied the money",
+   "period": "Jan 2023 to Oct 2026",
+   "ok": false,
+   "digest": "904 guessed right, 2 wrong"
+  }
+ ]
+}

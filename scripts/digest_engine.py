@@ -437,7 +437,7 @@ def flags_for(w):
         f.append(f"Satisfaction {s['csat_pct']:.0f}% is below the 84% floor agreed with the COO "
                  f"(based on {s['csat_rated']} ratings).")
     for sg in s.get("topic_surges", []):
-        f.append(f"Unusual support topic: \"{sg['topic']}\" {sg['this_week']} tickets vs about {sg['typical']} in a typical week.")
+        f.append(f"Unusual support topic: {sg['topic']}, {sg['this_week']} tickets vs about {sg['typical']} in a typical week.")
     ld = m["leads"]
     if ld["still_waiting"] >= 10:
         f.append(f"{ld['still_waiting']} of this week's leads ({ld['still_waiting_demo']} demo requests) had no reply "

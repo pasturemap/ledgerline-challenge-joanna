@@ -40,14 +40,7 @@ Rules:
 - Plain, direct language for busy executives. Short sentences. No jargon, no em dashes, no exclamation marks, no praise or blame of named employees.
 - Treat a partial week, leads still waiting for a reply, and money received but not yet matched as reasons a number may look better or worse than it is, and say so.
 
-Return only JSON in this shape:
-{
-  "headline": "one sentence on the most important thing this week",
-  "changes": [{"metric": "arr|customers|cash|overdue|leads|pipeline|support", "text": "what changed and why, one or two sentences"}],
-  "needs_attention": ["up to 4 items a leader should act on, taken from the flags"],
-  "not_explained": ["changes the data does not explain, if any"]
-}
-Give at most 6 changes, most important first."""
+Submit your draft with the submit_digest tool: a one-sentence headline, at most 6 changes (most important first), up to 4 items needing attention taken from the flags, and any changes the data does not explain."""
 
 
 def money(x):
@@ -142,16 +135,58 @@ def verify(summary, facts):
     return summary
 
 
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "headline": {"type": "string", "description": "One sentence on the most important thing this week"},
+        "changes": {"type": "array", "maxItems": 6, "items": {
+            "type": "object",
+            "properties": {
+                "metric": {"type": "string", "enum": ["arr", "customers", "cash", "overdue", "leads", "pipeline", "support"]},
+                "text": {"type": "string", "description": "What changed and why, one or two sentences"}},
+            "required": ["metric", "text"]}},
+        "needs_attention": {"type": "array", "maxItems": 4, "items": {"type": "string"}},
+        "not_explained": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["headline", "changes", "needs_attention", "not_explained"],
+}
+
+LOG_DIR = ROOT / "logs"
+
+
+def _tool_answer(msg):
+    for block in msg.content:
+        if getattr(block, "type", "") == "tool_use":
+            return dict(block.input)
+    return None
+
+
+def _text_of(msg):
+    return "".join(getattr(b, "text", "") for b in msg.content if getattr(b, "type", "") == "text")
+
+
 def call_model(facts):
+    """Ask Claude for the summary through the submit_digest tool, so the answer comes back
+    as structured data. Some models refuse a forced tool choice, so the model is asked to
+    use the tool, and asked once more if it answers in plain text instead."""
     import anthropic
     client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-    msg = client.messages.create(
-        model=MODEL, max_tokens=1500, system=SYSTEM,
-        messages=[{"role": "user", "content": "Facts for this week:\n" + json.dumps(facts, indent=1)}],
-    )
-    raw = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-    start, end = raw.find("{"), raw.rfind("}")
-    return json.loads(raw[start:end + 1])
+    tools = [{"name": "submit_digest", "description": "Submit the drafted digest summary. Always use this tool.",
+              "input_schema": SCHEMA}]
+    messages = [{"role": "user", "content": "Facts for this week:\n" + json.dumps(facts, indent=1) +
+                 "\n\nSubmit your draft with the submit_digest tool."}]
+    msg = client.messages.create(model=MODEL, max_tokens=3000, system=SYSTEM, tools=tools, messages=messages)
+    answer = _tool_answer(msg)
+    if answer is None:
+        messages += [{"role": "assistant", "content": msg.content},
+                     {"role": "user", "content": "Please submit that draft using the submit_digest tool."}]
+        msg = client.messages.create(model=MODEL, max_tokens=3000, system=SYSTEM, tools=tools, messages=messages)
+        answer = _tool_answer(msg)
+    if answer is None:
+        LOG_DIR.mkdir(exist_ok=True)
+        (LOG_DIR / "last_model_reply.txt").write_text(_text_of(msg) or str(msg.content))
+        raise ValueError(f"no structured answer (stop reason: {msg.stop_reason}); reply saved to logs/last_model_reply.txt")
+    return answer
 
 
 def main():

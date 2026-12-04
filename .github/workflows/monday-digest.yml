@@ -20,9 +20,11 @@ jobs:
         run: python scripts/build_digests.py
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      - name: Draft summaries for weeks that have none
+          AI_DRAFTS: ${{ vars.AI_DRAFTS || 'off' }}
+      - name: Draft summaries for weeks that have none (only when AI drafts are on)
         run: python scripts/write_summaries.py
         env:
+          AI_DRAFTS: ${{ vars.AI_DRAFTS || 'off' }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SUMMARY_MODEL: claude-sonnet-5-5

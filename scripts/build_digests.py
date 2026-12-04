@@ -23,16 +23,25 @@ from digest_engine import AS_OF  # noqa: E402
 
 # Production system each dataset comes from. For the challenge they are loaded from data room exports.
 SOURCES = [
-    ("Contracts (DocuSign and billing)", "contracts", "contracts", "term_start", "ARR, retention, new and lost customers"),
-    ("Contracts (DocuSign and billing)", "customers", "customers", "signup_date", "Customer names, plans, account managers"),
-    ("QuickBooks Online", "invoices", "invoices", "issue_date", "Overdue invoices, collections"),
-    ("QuickBooks Online", "AR aging report", "ar_aging", "issue_date", "Overdue check (must tie)"),
-    ("Stripe and bank", "payments", "payments", "received_date", "Cash collected, unmatched payments"),
-    ("HubSpot", "leads", "leads", "created_at", "Leads, demo response time"),
-    ("HubSpot", "deals", "opportunities", "created_date", "Pipeline, bookings, losses"),
-    ("Zendesk", "tickets", "tickets", "created_at", "Tickets, response target, satisfaction, topics"),
-    ("Zendesk", "monthly support report", "tickets_monthly", "month", "Support check (must tie), history before July 2026"),
-    ("Finance", "monthly ARR bridge", "arr_movements_monthly", "month", "ARR and retention check (must tie)"),
+    ("Finance ARR sheet (master)", "contracts", "contracts", "term_start", "ARR, retention, new and lost customers",
+     "Finance updates the sheet; signed order forms in DocuSign are the backup. If stale, ask Dana Ruiz for the latest sheet."),
+    ("Finance ARR sheet (master)", "customers", "customers", "signup_date", "Customer names, plans, account managers",
+     "Same sheet as contracts. New customers missing here show as unmapped."),
+    ("QuickBooks Online", "invoices", "invoices", "issue_date", "Overdue invoices, collections",
+     "Reconnect: QuickBooks app in the Intuit developer portal, sign in as a company admin, authorize. The refresh token lasts 100 days of inactivity."),
+    ("QuickBooks Online", "AR aging report", "ar_aging", "issue_date", "Overdue check (must tie)",
+     "Same connection as invoices."),
+    ("Stripe and bank", "payments", "payments", "received_date", "Cash collected, unmatched payments",
+     "Stripe: create a new restricted read-only key and update the STRIPE_RESTRICTED_KEY secret. Bank receipts arrive through the QuickBooks bank feed."),
+    ("HubSpot", "leads", "leads", "created_at", "Leads, demo response time",
+     "A super admin opens the Monday Digest private app, copies the token from the Auth tab, updates HUBSPOT_TOKEN."),
+    ("HubSpot", "deals", "opportunities", "created_date", "Pipeline, bookings, losses", "Same connection as leads."),
+    ("Zendesk", "tickets (no ticket text)", "tickets", "created_at", "Tickets, response target, satisfaction, topic tags",
+     "Admin Center, Apps and integrations, APIs, Zendesk API: add a new token, update ZENDESK_TOKEN. Topics come from Zendesk tags; ticket text is never pulled."),
+    ("Zendesk", "monthly support report", "tickets_monthly", "month", "Support check (must tie), history before July 2026",
+     "Same connection as tickets."),
+    ("Finance", "monthly ARR bridge", "arr_movements_monthly", "month", "ARR and retention check (must tie)",
+     "Updated by finance after month-end close."),
 ]
 DAILY = {"payments", "leads", "tickets"}
 
@@ -80,6 +89,23 @@ alter table public.weekly_numbers enable row level security;
 drop policy if exists "public read" on public.weekly_numbers;
 create policy "public read" on public.weekly_numbers for select to anon, authenticated using (true);
 grant select on public.weekly_numbers to anon, authenticated;
+create table if not exists public.match_overrides (
+    id bigserial primary key, payment_id text, invoice_id text, decided_by text, note text,
+    created_at timestamptz default now()
+);
+alter table public.match_overrides enable row level security;
+drop policy if exists "public read" on public.match_overrides;
+create policy "public read" on public.match_overrides for select to anon, authenticated using (true);
+drop policy if exists "public insert" on public.match_overrides;
+create policy "public insert" on public.match_overrides for insert to anon, authenticated with check (true);
+grant select, insert on public.match_overrides to anon, authenticated;
+grant usage, select on sequence public.match_overrides_id_seq to anon, authenticated;
+create table if not exists public.app_settings (key text primary key, value text, updated_at timestamptz);
+alter table public.app_settings enable row level security;
+drop policy if exists "public read" on public.app_settings;
+create policy "public read" on public.app_settings for select to anon, authenticated using (true);
+grant select on public.app_settings to anon, authenticated;
+alter table public.sources add column if not exists fix text;
 create table if not exists public.digest_feedback (
     id bigserial primary key,
     week_start date,
@@ -116,14 +142,18 @@ grant usage, select on sequence public.digest_feedback_id_seq to anon, authentic
 
 def main():
     engine = get_engine()
-    raw = {t: pd.read_sql(f'select * from public."{t}"', engine) for t in TABLES}
-    weeks, checks = build_all(raw)
-
-    now = pd.Timestamp.now(tz="UTC")
     with engine.begin() as conn:
         schema = SCHEMA.replace("__COLS__", ", ".join(f"{k} numeric" for k in SERIES))
         for stmt in [s for s in schema.split(";") if s.strip()]:
             conn.execute(text(stmt))
+    raw = {t: pd.read_sql(f'select * from public."{t}"', engine) for t in TABLES + ["match_overrides"]}
+    weeks, checks = build_all(raw)
+
+    ai = "on" if os.getenv("AI_DRAFTS", "off").strip().lower() == "on" else "off"
+    now = pd.Timestamp.now(tz="UTC")
+    with engine.begin() as conn:
+        conn.execute(text("""insert into public.app_settings (key, value, updated_at) values ('ai_drafts', :v, now())
+                             on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at"""), {"v": ai})
         for w in weeks:
             conn.execute(text("""
                 insert into public.digests (week_start, week_end, payload, generated_at)
@@ -146,15 +176,15 @@ def main():
 
         # Where each number comes from: production system, dataset, how current it is
         conn.execute(text("delete from public.sources"))
-        for system, dataset, table, col, used in SOURCES:
+        for system, dataset, table, col, used, fix in SOURCES:
             df = raw[table]
             vals = pd.to_datetime(df[col], errors="coerce") if col else None
             newest = None if vals is None else vals.max()
             stale = newest is not None and (AS_OF.normalize() - newest.normalize()).days > 2 and table in DAILY
             conn.execute(text("""
-                insert into public.sources (system, dataset, used_for, records, oldest_record, newest_record, refreshed_at, status)
-                values (:s, :d, :u, :n, :o, :w, :t, :st)
-            """), {"s": system, "d": dataset, "u": used, "n": len(df),
+                insert into public.sources (system, dataset, used_for, records, oldest_record, newest_record, refreshed_at, status, fix)
+                values (:s, :d, :u, :n, :o, :w, :t, :st, :fx)
+            """), {"s": system, "d": dataset, "u": used, "n": len(df), "fx": fix,
                    "o": None if vals is None else vals.min().strftime("%Y-%m-%d"),
                    "w": None if vals is None else newest.strftime("%Y-%m-%d"), "t": now,
                    "st": "Stale" if stale else "Current"})
@@ -168,6 +198,7 @@ def main():
     passed = sum(1 for c in checks if c["ok"])
     print(f"Built {len(weeks)} weekly digests ({weeks[0]['week_start']} to {weeks[-1]['week_start']}).")
     print(f"Numbers checks: {passed} of {len(checks)} pass.")
+    print(f"AI drafts: {ai} (set AI_DRAFTS=on in .env or the GitHub variable once the Anthropic DPA is signed).")
     for c in checks:
         if not c["ok"]:
             print(f"  Check: {c['check']} ({c['period']}): {c['digest']}. {c['note']}")

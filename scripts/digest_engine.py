@@ -143,8 +143,12 @@ def prepare(t):
     tk["sla_limit"] = np.where(tk.plan == "Enterprise", 1.0, 4.0)
     tk["sla_met"] = tk.first_reply_bh <= tk.sla_limit
     tk["reply_before_created"] = tk.first_response_at < tk.created_at
-    text = (tk.subject.fillna("") + " " + tk.body.fillna("")).str.lower()
-    tk["sensitive"] = text.str.contains(r"lawyer|legal action|solicitor|regulator|chargeback|cancel", regex=True)
+    if "body" in tk.columns:
+        # Raw export: tag here. In production the same rules run as Zendesk tags, so text never leaves Zendesk.
+        tags = ticket_tags(tk)
+        tk["topic"], tk["sensitive"] = tags["topic"], tags["sensitive"]
+    else:
+        tk["sensitive"] = tk["sensitive"].astype(str).str.lower().isin(["true", "1", "t"])
     d["tickets"] = tk
 
     # Leads: clock hours and SDR working hours (8am to 5pm Central)
@@ -153,8 +157,18 @@ def prepare(t):
     ld["after_hours"] = (ld.created_at.dt.weekday >= 5) | (ld.created_at.dt.hour >= 16) | (ld.created_at.dt.hour < 8)
     d["leads"] = ld
 
-    d["tickets"]["topic"] = [topic_for(x) for x in text]
+    d["overrides"] = d.get("match_overrides", pd.DataFrame(columns=["payment_id", "invoice_id", "decided_by", "created_at"]))
     return d
+
+
+def ticket_tags(tk):
+    """Topic and sensitive-ticket tags from subject and body. Run inside Zendesk (as tags) or at load time,
+    so the stored tickets table never holds ticket text."""
+    text = (tk["subject"].fillna("") + " " + tk["body"].fillna("")).str.lower()
+    return pd.DataFrame({
+        "topic": [topic_for(x) for x in text],
+        "sensitive": text.str.contains(r"lawyer|legal action|solicitor|regulator|chargeback|cancel", regex=True),
+    }, index=tk.index)
 
 
 # Topics are tagged here, inside Ledgerline's own systems, with plain keyword rules.
@@ -218,8 +232,25 @@ def match_receipts(d, receipts, open_invoices):
     """Guess which overdue invoice an unapplied receipt pays, the way a person would:
     an invoice number in the memo, or the same payer and the same amount."""
     out = []
+    ov = d["overrides"]
+    decided = {} if ov is None or not len(ov) else {r.payment_id: r for r in ov.sort_values("created_at").itertuples()}
     for p in receipts.itertuples():
         best, how = None, None
+        if p.payment_id in decided:
+            o = decided[p.payment_id]
+            if isinstance(o.invoice_id, str) and o.invoice_id.strip() and o.invoice_id.strip().lower() != "none":
+                hit = open_invoices[open_invoices.invoice_id == o.invoice_id.strip()]
+                if len(hit):
+                    best, how = hit.iloc[0], f"confirmed by {o.decided_by}"
+            if best is None:
+                out.append({"payment_id": p.payment_id, "received": p.received_date.strftime("%Y-%m-%d"), "payer": p.payer_name,
+                            "amount": float(p.amount), "memo": None if pd.isna(p.memo) else p.memo,
+                            "likely_invoice": None, "likely_customer": None, "how": f"marked no match by {o.decided_by}"})
+                continue
+            out.append({"payment_id": p.payment_id, "received": p.received_date.strftime("%Y-%m-%d"), "payer": p.payer_name,
+                        "amount": float(p.amount), "memo": None if pd.isna(p.memo) else p.memo,
+                        "likely_invoice": best.invoice_id, "likely_customer": best.customer_name, "how": how})
+            continue
         nums = re.findall(r"(?:inv[-\s]?)?(\d{5})", str(p.memo).lower()) if pd.notna(p.memo) else []
         for n in nums:
             hit = open_invoices[open_invoices.invoice_id == f"INV-{n}"]
@@ -328,7 +359,7 @@ def compute_week(d, ws):
         if len(tks):
             od_with_tickets.append({"customer": g.customer_name.iloc[0], "overdue": float(g.amount.sum()),
                                     "open_tickets": len(tks),
-                                    "ticket_subjects": tks.subject.head(2).tolist(),
+                                    "ticket_ids": tks.ticket_id.head(3).tolist(),
                                     "categories": sorted(set(tks.category.dropna()))})
     card_failed = od[od.payment_method == "card"]
     biggest = od.groupby("customer_name").amount.sum().sort_values(ascending=False).head(5)
@@ -340,6 +371,7 @@ def compute_week(d, ws):
                               newly.sort_values("amount", ascending=False).head(4).itertuples()],
         "cleared": float(cleared.amount.sum()), "cleared_count": len(cleared),
         "likely_already_paid": likely_paid_amt, "likely_already_paid_receipts": likely_paid,
+        "receipts_review": receipts,
         "card_failed": float(card_failed.amount.sum()), "card_failed_count": len(card_failed),
         "with_open_tickets": sorted(od_with_tickets, key=lambda x: -x["overdue"])[:6],
         "biggest": [f"{k} {money(v)}" for k, v in biggest.items()],
@@ -412,7 +444,7 @@ def compute_week(d, ws):
         "first_reply_typical_bh": None if wt.empty else float(wt.first_reply_bh.median()),
         "enterprise_tickets": len(ent), "enterprise_missed": len(ent_miss),
         "enterprise_within_hour_pct": None if ent.empty else float((len(ent) - len(ent_miss)) / len(ent) * 100),
-        "enterprise_missed_list": [f"{r.customer_name}: {r.subject} (" + ("no reply yet" if pd.isna(r.first_reply_bh) else f"{r.first_reply_bh:.1f} working hours") + ")"
+        "enterprise_missed_list": [f"{r.customer_name}: ticket {r.ticket_id} (" + ("no reply yet" if pd.isna(r.first_reply_bh) else f"{r.first_reply_bh:.1f} working hours") + ")"
                                    for r in ent_miss.sort_values("first_reply_bh", ascending=False).head(5).itertuples()],
         "csat_pct": None if rated.empty else float((rated >= 4).mean() * 100), "csat_rated": int(len(rated)),
         "sensitive": len(wt[wt.sensitive]),
@@ -509,7 +541,71 @@ def add_context(weeks):
         w["metrics"]["support"]["topic_surges"] = sorted(surges, key=lambda s: -s["this_week"])
         w["flags"] = flags_for(w)
         w["goals"] = goals_for(w)
+        w["computed_summary"] = computed_summary(w)
     return weeks
+
+
+def computed_summary(w):
+    """The five changes, written by code from the computed facts. Used while AI drafts are off
+    (no AI call until the Anthropic DPA is signed), and as the baseline the AI draft must match."""
+    m, t = w["metrics"], w["typical"]
+    cands = []
+
+    def score(now, typ):
+        if now is None or typ is None:
+            return 0
+        return abs(now - typ) / max(abs(typ), 1)
+
+    a = m["arr"]
+    if abs(a["change"]) >= 1:
+        lost = [x for x in m["customers"]["lost_detail"]]
+        why = "; ".join(d.split(", reason given")[0] for d in a["drivers"][:3])
+        cands.append((score(a["change"], t["arr_change"]) + (1 if lost else 0), "arr",
+                      f"ARR {'rose' if a['change'] > 0 else 'fell'} {money(abs(a['change']))} to {money(a['value'])}. "
+                      f"Moved by: {why}."))
+    od = m["overdue"]
+    if abs(od["value"] - od["prior"]) >= 1:
+        cands.append((score(od["value"], od["prior"]) * 2 + 0.5, "overdue",
+                      f"Overdue {'fell' if od['value'] < od['prior'] else 'rose'} to {money(od['value'])} from {money(od['prior'])}: "
+                      f"{od['cleared_count']} paid ({money(od['cleared'])}), {od['newly_overdue_count']} newly overdue ({money(od['newly_overdue'])})."
+                      + (f" {money(od['likely_already_paid'])} looks already paid but not matched." if od["likely_already_paid"] else "")))
+    c = m["cash"]
+    cands.append((score(c["value"], t["cash"]), "cash",
+                  f"Cash collected {money(c['value'])} against {money(t['cash'] or 0)} in a typical week."
+                  + (f" {money(c['unapplied_amount'])} has arrived but is not yet matched to invoices." if c["unapplied_amount"] else "")))
+    ld = m["leads"]
+    if ld["demo_requests"]:
+        cands.append((1.5 - (ld["demo_within_hour_pct"] or 0) / 100, "demo_response",
+                      f"{ld['demo_within_hour']} of {ld['demo_requests']} demo requests were answered within 1 working hour "
+                      f"(goal: every time). {ld['still_waiting_demo']} had no reply by Monday morning."))
+    pl = m["pipeline"]
+    if pl["won"] or pl["lost"]:
+        reasons = ", ".join(f"{k} {v}" for k, v in pl["loss_reasons"].items())
+        cands.append((score(pl["won_value"], t["won_value"]) + 0.3 * pl["lost"], "pipeline",
+                      f"Bookings {money(pl['won_value'])} from {pl['won']} deal{'s' if pl['won'] != 1 else ''}"
+                      + (f"; {pl['lost']} lost ({money(pl['lost_value'])}): {reasons}." if pl["lost"] else ".")))
+    sp = m["support"]
+    if sp.get("available", True) and sp["value"]:
+        bits = [f"Enterprise 1-hour response missed {sp['enterprise_missed']} of {sp['enterprise_tickets']}"]
+        if sp["csat_pct"] is not None:
+            bits.append(f"satisfaction {sp['csat_pct']:.0f}% (floor 84%)")
+        for g in sp.get("topic_surges", [])[:1]:
+            bits.append(f"{g['topic'].lower()} tickets up to {g['this_week']} from about {g['typical']}")
+        cands.append(((sp["enterprise_missed"] or 0) / max(t["ent_missed"] or 1, 1) +
+                      (1 if (sp["csat_pct"] or 100) < 84 else 0), "support", "Support: " + "; ".join(bits) + "."))
+    r = m["retention"]
+    if r["value"] is not None:
+        cands.append((0.2, "retention", f"Net revenue retention is {r['value']:.1f}% over the last 12 months (goal: over 100%)."))
+    top = sorted(cands, key=lambda x: -x[0])[:5]
+    changes = [{"metric": k, "text": txt, "owner": OWNERS.get(k, "")} for _, k, txt in top]
+    return {
+        "headline": changes[0]["text"].split(". ")[0].rstrip(".") + "." if changes else "No material changes this week.",
+        "changes": changes,
+        "needs_attention": [{"metric": f["area"], "text": f["text"], "owner": f["owner"]} for f in w["flags"][:4]],
+        "not_explained": [],
+        "checks": {"headline": [], "changes": [[] for _ in changes], "needs_attention": [[] for _ in w["flags"][:4]], "not_explained": []},
+        "unverified_count": 0, "source": "computed",
+    }
 
 
 def goals_for(w):

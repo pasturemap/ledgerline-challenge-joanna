@@ -22,6 +22,8 @@ from pathlib import Path
 
 import pandas as pd
 from dotenv import load_dotenv
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sqlalchemy import create_engine, text
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,6 +83,13 @@ def load_file(engine, path: Path):
     table = table_name_for(path)
     df = pd.read_csv(path, low_memory=False)
     df.columns = [re.sub(r"[^a-z0-9]+", "_", str(c).lower()).strip("_") for c in df.columns]
+    if table == "tickets" and "body" in df.columns:
+        # Ticket text stays in Zendesk: tag topics now, then drop the text and requester details before storing.
+        from digest_engine import ticket_tags
+        tags = ticket_tags(df)
+        df["topic"], df["sensitive"] = tags["topic"], tags["sensitive"]
+        df = df.drop(columns=[c for c in ("subject", "body", "requester_name", "requester_email") if c in df.columns])
+        print("  tickets: topics tagged, ticket text and requester details removed before loading")
 
     try:
         df.to_sql(table, engine, schema="public", if_exists="replace", index=False,

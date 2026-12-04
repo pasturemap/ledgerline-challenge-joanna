@@ -154,7 +154,11 @@ Chart.defaults.color = '#6B7480';
 const C = { navy: '#304659', coral: '#F54D46', teal: '#5D7489', mint: '#8FA3B5', amber: '#F28C87', grey: '#B7BEC6', purple: '#3E5A73', lilac: '#C3CDD6' };
 const $ = id => document.getElementById(id);
 const app = $('app'), weekSel = $('week');
-let db, weekList = [], numbers = [], checks = [], sources = [], runs = [], current = null, charts = [];
+let db, weekList = [], numbers = [], checks = [], sources = [], runs = [], overrides = [], settings = {}, current = null, charts = [];
+const aiOn = () => settings.ai_drafts === 'on';
+// The summary shown: the AI draft only when AI drafts are switched on; otherwise the computed summary written by code.
+const activeSummary = () => (aiOn() && current.summary) ? current.summary : (current.payload.computed_summary || null);
+const summaryLabel = () => (aiOn() && current.summary) ? 'AI draft from computed facts' : 'Computed summary · AI drafts off until the Anthropic DPA is signed';
 let route = 'overview', range = 12;
 let hist = { metric: 'overdue', grain: 'month', from: '2023-01', to: '2026-10' };
 
@@ -218,7 +222,7 @@ const ICON = {
 const PAGES = [['overview', 'Overview'], ['revenue', 'Revenue & retention'], ['cash', 'Cash & collections'], ['sales', 'Sales & pipeline'],
   ['support', 'Support'], ['sep'], ['digest', 'Weekly digest'], ['history', 'History'], ['sources', 'Data sources']];
 function renderNav() {
-  const review = current && current.summary && current.status !== 'approved';
+  const review = current && activeSummary() && current.status !== 'approved';
   $('nav').innerHTML = PAGES.map(p => p[0] === 'sep' ? '<div class="sep"></div>' :
     `<a href="#${p[0]}" class="${route === p[0] ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICON[p[0]]}</svg>${p[1]}${p[0] === 'digest' && review ? '<span class="count">Review</span>' : ''}</a>`).join('');
 }
@@ -338,7 +342,7 @@ function goalsCard(w) {
 
 // ---------- pages ----------
 function pageOverview(w) {
-  const m = w.metrics, s = current.summary, noTickets = m.support.available === false;
+  const m = w.metrics, s = activeSummary(), noTickets = m.support.available === false;
   const attention = s ? s.needs_attention : w.flags;
   return `<div class="grid g4">
     ${tile('arr', { link: 'revenue', sub: `${delta(m.arr.value, m.arr.prior, 'up', usd)} · MRR ${short(m.arr.mrr)}` })}
@@ -352,7 +356,7 @@ function pageOverview(w) {
       : tile('sla', { link: 'support', label: 'Tickets answered within target', sub: `Enterprise missed ${m.support.enterprise_missed} of ${m.support.enterprise_tickets} · ${pct0(m.support.csat_pct)} satisfied` })}
   </div>
   <div class="grid mt" style="grid-template-columns: 1.5fr 1fr">
-    <div class="card"><h3>What changed this week <span class="hint">${s ? 'AI draft · ' + (current.status === 'approved' ? 'approved by the COO' : 'awaiting COO review') : 'computed'}</span></h3>
+    <div class="card"><h3>What changed this week <span class="hint">${summaryLabel()} · ${current.status === 'approved' ? 'approved by the COO' : 'awaiting COO review'}</span></h3>
       ${s ? `<p class="headline">${esc(s.headline)}</p><ul class="rows">${s.changes.map(c => `<li>${areaChip(c.metric)}<span class="txt">${esc(c.text)}</span>${ownerChip(c.owner)}</li>`).join('')}</ul>
         <div class="mt"><a class="btn" href="#digest">${current.status === 'approved' ? 'View approved digest' : 'Review and approve'}</a></div>`
         : `<div class="empty">AI drafts cover weeks from July 2026, when full ticket detail starts. The flags on the right are computed for every week.</div>`}</div>
@@ -413,8 +417,8 @@ function pageCash(w) {
   <div class="grid g2 mt">
     <div class="card"><h3>Probably already paid <span class="hint">don't chase</span></h3>${tbl(['Payer', 'Received', 'Amount ', 'Likely invoice', 'Matched by'],
       od.likely_already_paid_receipts.map(r => [esc(r.payer), day(r.received), usd(r.amount), esc(r.likely_invoice), esc(r.how)]))}</div>
-    <div class="card"><h3>Overdue with an open support ticket <span class="hint">check with the account manager first</span></h3>${tbl(['Customer', 'Overdue ', 'Tickets ', 'Subjects'],
-      od.with_open_tickets.map(x => [esc(x.customer), usd(x.overdue), x.open_tickets, esc(x.ticket_subjects.join('; '))]), m.support.available === false ? 'Ticket detail starts July 2026.' : 'None this week.')}</div>
+    <div class="card"><h3>Overdue with an open support ticket <span class="hint">check with the account manager first · open the tickets in Zendesk</span></h3>${tbl(['Customer', 'Overdue ', 'Tickets ', 'Zendesk tickets'],
+      od.with_open_tickets.map(x => [esc(x.customer), usd(x.overdue), x.open_tickets, esc((x.ticket_ids || []).join(', '))]), m.support.available === false ? 'Ticket detail starts July 2026.' : 'None this week.')}</div>
   </div>
   <div class="grid g3 mt">
     <div class="card"><h3>What moved overdue</h3>${list([
@@ -506,7 +510,7 @@ function postSupport() {
 }
 
 function pageDigest(w) {
-  const s = current.summary;
+  const s = activeSummary();
   if (!s) return `<div class="card"><h3>Weekly digest</h3><p class="muted">${w.week_start < '2026-07-06' ? 'AI drafts cover the weeks with full ticket detail, from July 2026.' : 'No AI draft for this week yet.'}</p>
     <h3 class="mt2">Needs attention (computed)</h3><ul class="rows">${w.flags.map(f => `<li>${areaChip(f.area)}<span class="txt">${esc(f.text)}</span>${ownerChip(f.owner)}</li>`).join('')}</ul></div>`;
   const chk = arr => arr && arr.length ? `<span class="chk" title="Not in the computed facts">Check: ${arr.join(', ')}</span>` : '';
@@ -514,7 +518,7 @@ function pageDigest(w) {
   const row = (x, i, ca, prefix) => `<li>${areaChip(x.metric)}<span class="txt">${esc(typeof x === 'string' ? x : x.text)}${chk(ca && ca[i])}</span>${ownerChip(x.owner)}${fb(prefix + i)}</li>`;
   const approved = current.status === 'approved';
   return `<div class="grid" style="grid-template-columns: 1.6fr 1fr">
-    <div class="card"><h3>Draft for the week of ${day(w.week_start)} <span class="hint">written by ${esc(current.summary_model || 'AI')} from computed facts only</span></h3>
+    <div class="card"><h3>Draft for the week of ${day(w.week_start)} <span class="hint">${summaryLabel()}</span></h3>
       <p class="headline">${esc(s.headline)}${chk(s.checks && s.checks.headline)}</p>
       ${s.unverified_count ? `<div class="note">${s.unverified_count} number(s) are not in the computed facts and are marked in red.</div>` : ''}
       <h3 class="mt2">The five things that changed</h3><ul class="rows">${s.changes.map((c, i) => row(c, i, s.checks && s.checks.changes, 'change-')).join('')}</ul>
@@ -528,9 +532,10 @@ function pageDigest(w) {
         <button class="btn" id="btn-copy">Copy for Slack</button>
         <span class="muted small">${approved && current.reviewed_at ? 'Approved ' + fmtDT(new Date(current.reviewed_at)) : 'Nothing is sent until the COO approves.'}</span></div></div>
     <div><div class="card"><h3>How this draft was made</h3>${list([
-        '<b>Code</b> worked out every number, driver and flag from the source records.',
-        '<b>Claude</b> wrote the words from those facts only. Ticket text is never sent (support policy).',
-        '<b>A checker</b> marks any number in the draft that is not in the facts.',
+        '<b>Code</b> worked out every number, driver and flag from the source records, and picked the five biggest changes.',
+        aiOn() ? '<b>Claude</b> wrote the words from those facts only. Ticket text is never sent.'
+               : '<b>No AI this week.</b> Nothing goes to an AI model until Legal signs the Anthropic DPA. Code wrote these lines; the numbers are identical either way.',
+        '<b>A checker</b> marks any number in an AI draft that is not in the facts.',
         '<b>The COO</b> edits and approves. Right and Wrong marks are saved to tune the next draft.'])}</div>
       <div class="mt">${goalsCard(w)}</div></div>
   </div>`;
@@ -597,7 +602,7 @@ function pageSources() {
     <div class="step"><b>Scheduled job</b><span>GitHub Actions: daily data sync, Monday 6:00 AM digest, or run by hand</span></div><div class="arrow">→</div>
     <div class="step"><b>Supabase database</b><span>${sources.reduce((a, s) => a + s.records, 0).toLocaleString()} records</span></div><div class="arrow">→</div>
     <div class="step"><b>Digest engine (code)</b><span>Numbers, drivers, flags and ${checks.length} checks against source reports</span></div><div class="arrow">→</div>
-    <div class="step ai"><b>Claude</b><span>Writes the five changes from computed facts only</span></div><div class="arrow">→</div>
+    <div class="step ai"><b>Claude (${aiOn() ? 'on' : 'off'})</b><span>${aiOn() ? 'Words the five changes from computed facts only' : 'Off until the Anthropic DPA is signed; code writes the five changes'}</span></div><div class="arrow">→</div>
     <div class="step person"><b>COO review</b><span>Edits, approves, posts to Slack</span></div></div></div>
   <div class="grid g4 mt">
     <div class="tile"><div class="lbl">Data as of</div><div class="num">${last ? dayY(last.data_as_of) : 'n/a'}</div><div class="sub">newest records in the exports</div></div>
@@ -605,10 +610,11 @@ function pageSources() {
     <div class="tile"><div class="lbl">Next scheduled run</div><div class="num" style="font-size:20px">${fmtDT(nextRun())}</div><div class="sub">GitHub Actions</div></div>
     <div class="tile"><div class="lbl">Checks against source reports</div><div class="num">${passed} of ${checks.length}</div><div class="sub">pass · details below</div></div>
   </div>
-  <div class="card mt"><h3>Datasets</h3>${tbl(['System', 'Dataset', 'Used for', 'Records ', 'Oldest', 'Newest', 'Refreshed', 'Status'],
+  ${matchReview()}
+  <div class="card mt"><h3>Datasets <span class="hint">ticket text is never stored: only ticket numbers, times, categories and topic tags</span></h3>${tbl(['System', 'Dataset', 'Used for', 'Records ', 'Oldest', 'Newest', 'Status', 'If it breaks'],
     sources.map(s => [`<span class="sys">${esc(s.system)}</span>`, esc(s.dataset), esc(s.used_for), s.records.toLocaleString(), s.oldest_record ? `<span style="white-space:nowrap">${s.oldest_record.length === 7 ? s.oldest_record : dayY(s.oldest_record)}</span>` : '',
       s.newest_record ? `<span style="white-space:nowrap">${s.newest_record.length === 7 ? s.newest_record : dayY(s.newest_record)}</span>` : '',
-      s.refreshed_at ? fmtDT(new Date(s.refreshed_at)) : '', `<span class="status ${s.status === 'Current' ? 'ok' : 'bad'}">${esc(s.status)}</span>`]))}</div>
+      `<span class="status ${s.status === 'Current' ? 'ok' : 'bad'}">${esc(s.status)}</span>`, `<span class="small muted">${esc(s.fix || '')}</span>`]))}</div>
   <div class="grid mt" style="grid-template-columns: 1fr 1.7fr">
     <div class="card"><h3>Run history</h3>${tbl(['Run', 'Trigger', 'Weeks ', 'Checks '], runs.slice(0, 12).map(r => [fmtDT(new Date(r.run_at)), esc(r.trigger), r.weeks_built, `${r.checks_passed} of ${r.checks_total}`]))}</div>
     <div class="card"><h3>Numbers checks <span class="hint">rebuilt from records, then tied to the reports finance and support already trust</span></h3>
@@ -616,6 +622,31 @@ function pageSources() {
         `<span class="status ${c.level === 'ok' ? 'ok' : c.level === 'warn' ? 'warn' : 'bad'}">${c.level === 'ok' ? 'Ties' : c.level === 'warn' ? 'Review' : 'Off'}</span>`,
         esc(c.check_name), esc(c.period), esc(c.source_value), esc(c.digest_value), `<span class="muted">${esc(c.note)}</span>`]))}</div></div>
   </div>`;
+}
+
+function matchReview() {
+  const rec = current.payload.metrics.overdue.receipts_review || [];
+  let who = 'Dalia Sterling'; try { who = localStorage.getItem('reviewer') || who; } catch (e) {}
+  const decided = id => overrides.filter(o => o.payment_id === id).slice(-1)[0];
+  const rows = rec.map(r => { const d = decided(r.payment_id);
+    return [esc(r.payer), day(r.received), usd(r.amount), r.likely_invoice ? `${esc(r.likely_invoice)}<br><span class="small muted">${esc(r.how || '')}</span>` : '<span class="muted">no match</span>',
+      d ? `<span class="status ok">${d.invoice_id && d.invoice_id !== 'none' ? 'Set to ' + esc(d.invoice_id) : 'No match'}</span><br><span class="small muted">${esc(d.decided_by)}</span>`
+        : `<span style="white-space:nowrap">${r.likely_invoice ? `<button class="btn mbtn" data-p="${r.payment_id}" data-i="${esc(r.likely_invoice)}">Confirm</button> ` : ''}<button class="btn mbtn" data-p="${r.payment_id}" data-i="?">Correct</button> <button class="btn mbtn" data-p="${r.payment_id}" data-i="none">No match</button></span>`]; });
+  return `<div class="card mt"><h3>Match review <span class="hint">payments received but not yet applied, week of ${day(current.week_start)}. Decisions apply on the next run.</span></h3>
+    <div class="toolbar"><span class="small muted">Reviewing as</span><select id="reviewer">${['Dalia Sterling', 'Marcus Bell'].map(n => `<option ${n === who ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    ${tbl(['Payer', 'Received', 'Amount ', 'Suggested invoice', 'Decision'], rows, 'No unapplied payments this week.')}</div>`;
+}
+function wireMatches() {
+  const sel = $('reviewer'); if (!sel) return;
+  sel.onchange = () => { try { localStorage.setItem('reviewer', sel.value); } catch (e) {} };
+  document.querySelectorAll('.mbtn').forEach(b => b.onclick = async () => {
+    let inv = b.dataset.i;
+    if (inv === '?') { inv = prompt('Correct invoice number (for example INV-25703):'); if (!inv) return; inv = inv.trim().toUpperCase(); }
+    const row = { payment_id: b.dataset.p, invoice_id: inv, decided_by: sel.value, note: null };
+    const { error } = await db.from('match_overrides').insert(row);
+    if (error) return toast('Could not save: ' + error.message);
+    overrides.push({ ...row, created_at: new Date().toISOString() }); render(); toast('Saved. Applied on the next run');
+  });
 }
 
 const PAGE = { overview: [pageOverview, postOverview], revenue: [pageRevenue, postRevenue], cash: [pageCash, postCash], sales: [pageSales, postSales],
@@ -626,7 +657,7 @@ function render() {
   if (!PAGE[route]) route = 'overview';
   const w = current.payload;
   $('title').textContent = PAGES.find(p => p[0] === route)[1];
-  const st = current.status === 'approved' ? ['approved', 'Approved'] : current.summary ? ['draft', 'Draft · awaiting review'] : ['none', 'Computed only'];
+  const st = current.status === 'approved' ? ['approved', 'Approved'] : activeSummary() ? ['draft', 'Draft · awaiting review'] : ['none', 'Computed only'];
   $('status').className = 'pill ' + st[0]; $('status').textContent = st[1];
   renderNav();
   const [page, post] = PAGE[route];
@@ -634,12 +665,13 @@ function render() {
   if (post) post();
   document.querySelectorAll('.rng').forEach(b => b.onclick = () => { range = Number(b.dataset.r); render(); });
   if (route === 'digest') wireDigest();
+  if (route === 'sources') wireMatches();
 }
 
 // ---------- digest actions ----------
 function slackText() {
   if (current.edited_summary) return current.edited_summary;
-  const s = current.summary, w = current.payload, own = x => x.owner ? ` (${x.owner.split(',')[0]})` : '';
+  const s = activeSummary(), w = current.payload, own = x => x.owner ? ` (${x.owner.split(',')[0]})` : '';
   return [`*Ledgerline Monday Digest, week of ${day(w.week_start)}*`, s.headline, '', '*What changed*', ...s.changes.map(c => `• ${c.text}${own(c)}`),
     '', '*Needs attention*', ...s.needs_attention.map(x => `• ${typeof x === 'string' ? x : x.text}${own(x)}`),
     '', `Full digest: ${location.origin}${location.pathname}?week=${w.week_start}#overview`].join('\n');
@@ -656,7 +688,7 @@ function wireDigest() {
   edit.onclick = () => { $('editor').style.display = 'block'; $('edit-text').value = slackText(); edit.style.display = 'none'; };
   $('btn-copy').onclick = async () => { const box = $('edit-text'); await navigator.clipboard.writeText(box && box.offsetParent ? box.value : slackText()); toast('Copied. Paste into Slack'); };
   $('btn-approve').onclick = async () => {
-    if (current.summary.unverified_count && !confirm('Some numbers are marked to check. Approve anyway?')) return;
+    if (activeSummary().unverified_count && !confirm('Some numbers are marked to check. Approve anyway?')) return;
     const box = $('edit-text');
     const patch = { status: 'approved', reviewed_at: new Date().toISOString(), edited_summary: box && box.offsetParent ? box.value : null, reviewer_note: $('note') ? $('note').value || null : null };
     const { error } = await db.from('digests').update(patch).eq('week_start', current.week_start);
@@ -685,14 +717,17 @@ function step(dir) { const i = weekList.findIndex(r => r.week_start === current.
 async function start() {
   if (!window.APP_CONFIG || APP_CONFIG.SUPABASE_URL.includes('YOUR-')) { app.innerHTML = '<div class="err">Fill in web/config.js with your Supabase project URL and publishable key.</div>'; return; }
   db = supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
-  const [d, c, n, s, r] = await Promise.all([
+  const [d, c, n, s, r, o, st] = await Promise.all([
     db.from('digests').select('week_start,status,summary_written_at').order('week_start', { ascending: false }),
     db.from('numbers_checks').select('*').order('id'),
     db.from('weekly_numbers').select('*').order('week_start'),
     db.from('sources').select('*').order('id'),
-    db.from('pipeline_runs').select('*').order('run_at', { ascending: false }).limit(20)]);
+    db.from('pipeline_runs').select('*').order('run_at', { ascending: false }).limit(20),
+    db.from('match_overrides').select('*').order('created_at'),
+    db.from('app_settings').select('*')]);
   if (d.error) { app.innerHTML = `<div class="err">Could not read digests: ${esc(d.error.message)}. Run scripts/build_digests.py first.</div>`; return; }
   weekList = d.data; checks = c.data || []; numbers = n.data || []; sources = s.data || []; runs = r.data || [];
+  overrides = (o && o.data) || []; settings = Object.fromEntries(((st && st.data) || []).map(x => [x.key, x.value]));
   if (!weekList.length) { app.innerHTML = '<div class="err">No digests yet. Run scripts/build_digests.py.</div>'; return; }
   route = (location.hash || '#overview').slice(1) || 'overview';
   renderFresh(); fillWeeks();

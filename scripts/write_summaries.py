@@ -219,6 +219,10 @@ def call_model(facts):
 
 def main():
     args = sys.argv[1:]
+    if os.getenv("AI_DRAFTS", "off").strip().lower() != "on" and "--allow-ai" not in args:
+        print("AI drafts are off: no data goes to the AI model until the Anthropic DPA is signed.")
+        print("The digest uses the computed summary. Set AI_DRAFTS=on to turn drafts on.")
+        return
     force = "--force" in args
     engine = get_engine()
     rows = pd.read_sql("select week_start, payload, summary from public.digests order by week_start", engine)

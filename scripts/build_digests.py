@@ -229,7 +229,8 @@ def main():
     print(f"AI drafts: {ai} (set AI_DRAFTS=on in .env or the GitHub variable once the Anthropic DPA is signed).")
     for c in checks:
         if not c["ok"]:
-            print(f"  Check: {c['check']} ({c['period']}): {c['digest']}. {c['note']}")
+            # Logs carry counts and pass/fail only. Customer-level detail stays in the database.
+            print(f"  Needs review: {c['check']} ({c['period']}): {c['digest']}. Details on the Data sources page.")
 
 
 if __name__ == "__main__":

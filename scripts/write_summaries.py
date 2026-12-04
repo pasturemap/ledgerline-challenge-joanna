@@ -246,7 +246,7 @@ def main():
         try:
             summary = verify(call_model(facts), facts)
         except Exception as exc:
-            print(f"  {r.week_start}: could not write summary ({exc.__class__.__name__}: {exc})")
+            print(f"  {r.week_start}: could not write summary ({exc.__class__.__name__})")
             continue
         summary["prompt_version"] = PROMPT_VERSION
         for item in summary.get("changes", []) + [x for x in summary.get("needs_attention", []) if isinstance(x, dict)]:

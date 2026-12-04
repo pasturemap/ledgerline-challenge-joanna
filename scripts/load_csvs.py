@@ -40,7 +40,8 @@ def get_engine():
         url = "postgresql+psycopg://" + url[len("postgresql://"):]
     elif url.startswith("postgres://"):
         url = "postgresql+psycopg://" + url[len("postgres://"):]
-    return create_engine(url, pool_pre_ping=True)
+    # hide_parameters: if a database call fails, the error never echoes customer data into the logs
+    return create_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
 def table_name_for(path: Path) -> str:

@@ -55,7 +55,9 @@ def load():
 
 
 def snapshot():
-    weeks, checks = build_all(load())
+    raw = load()
+    raw["approved_definitions"] = approved_changes()[0].id.tolist()
+    weeks, checks = build_all(raw)
     rows = weekly_numbers(weeks)[-WEEKS:]
     flags = {w["week_start"]: len(w["flags"]) for w in weeks[-WEEKS:]}
     return {

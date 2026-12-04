@@ -551,15 +551,15 @@ function pageCash(w) {
     <div class="card"><h3>Biggest overdue accounts</h3>${list(od.biggest.map(esc))}</div>
   </div>`;
 }
-const GROUP = { hold: ['bad', 'Hold'], ask: ['warn', 'Ask account manager first'], chase: ['ok', 'Chase as normal'] };
+const GROUP = { hold: ['bad', 'Recommend: hold'], ask: ['warn', 'Recommend: ask account manager first'], chase: ['ok', 'Recommend: chase as normal'] };
 function overdueTickets(w) {
   const od = w.metrics.overdue, rows = od.with_open_tickets || [], g = od.ticket_groups;
   if (w.metrics.support.available === false) return `<div class="card mt"><h3>Overdue with an open support ticket</h3><div class="empty">Ticket detail starts July 2026.</div></div>`;
-  return `<div class="card mt"><div class="cardhead"><h3>Overdue customers with open support tickets <span class="hint">collections policy: don't chase a disputed invoice or an open escalation until the account manager says so</span></h3>${ownerChip('Dana Ruiz, VP Finance')}</div>
-    ${g ? `<div class="groups">${['hold', 'ask', 'chase'].map(k => `<div><span class="status ${GROUP[k][0]}">${GROUP[k][1]}</span><b>${g[k].count} · ${usd(g[k].amount)}</b><span class="small muted">${
+  return `<div class="card mt"><div class="cardhead"><h3>Overdue customers with open support tickets <span class="hint">recommendations only: nothing is sent to customers from here. Top-50 accounts go through the account manager. Collections policy: don't chase a disputed invoice or an open escalation until the account manager says so</span></h3>${ownerChip('Dana Ruiz, VP Finance')}</div>
+    ${g ? `<div class="groups">${['hold', 'ask', 'chase'].map(k => `<div><span class="status ${GROUP[k][0]}">${GROUP[k][1].replace('Recommend: ', '')}</span><b>${g[k].count} · ${usd(g[k].amount)}</b><span class="small muted">${
       { hold: 'a ticket names the overdue invoice, or is an escalation', ask: 'a ticket is about invoices or payments', chase: 'tickets are not about billing: tell the account manager' }[k]}</span></div>`).join('')}</div>` : ''}
-    ${tbl(['Action', 'Customer', 'Overdue ', 'Oldest invoice', 'Account manager', 'Open tickets (Zendesk)', 'Why'], rows.map(x => [
-      x.group ? `<span class="status ${GROUP[x.group][0]}">${GROUP[x.group][1]}</span>` : '', `${esc(x.customer)}${x.plan ? `<br><span class="small muted">${esc(x.plan)}</span>` : ''}`, usd(x.overdue),
+    ${tbl(['Recommendation', 'Customer', 'Overdue ', 'Oldest invoice', 'Account manager', 'Open tickets (Zendesk)', 'Why'], rows.map(x => [
+      x.group ? `<span class="status ${GROUP[x.group][0]}">${GROUP[x.group][1]}</span>` : '', `${esc(x.customer)}${x.plan ? `<br><span class="small muted">${esc(x.plan)}</span>` : ''}${x.top50 ? '<br><span class="status warn">Top 50: via account manager</span>' : ''}`, usd(x.overdue),
       x.oldest_days != null ? `${x.oldest_days} days<br><span class="small muted">${esc(x.bucket)}</span>` : '', esc(x.account_manager || ''),
       (x.tickets || (x.ticket_ids || []).map(id => ({ id }))).map(t => `<span class="tk"><b>${esc(t.id)}</b>${t.category || t.topic ? ' · ' + esc(t.category || t.topic) : ''}${t.open_days != null ? ' · open ' + t.open_days + 'd' : ''}${t.assignee ? ' · ' + esc(t.assignee.split(' ')[0]) : ''}</span>`).join(''),
       esc(x.why || '')]), 'None this week.')}</div>`;

@@ -181,6 +181,10 @@ def prepare(t):
     ld["after_hours"] = (ld.created_at.dt.weekday >= 5) | (ld.created_at.dt.hour >= 16) | (ld.created_at.dt.hour < 8)
     d["leads"] = ld
 
+    # Definition changes switch on only once their record is approved (definitions/changes.csv)
+    d["approved_defs"] = set(t.get("approved_definitions") or [])
+    ranked = d["customers"][d["customers"].status != "churned"].sort_values("current_arr", ascending=False)
+    d["top50"] = set(ranked.customer_id.head(50))   # collections policy: a person reads anything for these first
     d["articles"] = d.get("help_center_articles")
     if d["articles"] is not None:
         d["articles"] = d["articles"].assign(last_updated=pd.to_datetime(d["articles"]["last_updated"], errors="coerce"))
@@ -456,6 +460,7 @@ def compute_week(d, ws):
         od_with_tickets.append({"customer": g.customer_name.iloc[0], "overdue": float(g.amount.sum()),
                                 "invoices": len(g), "oldest_days": oldest, "bucket": bucket(oldest),
                                 "account_manager": None if cust is None else cust.account_manager,
+                                "top50": bool(cid in d["top50"]),
                                 "plan": None if cust is None else cust.plan,
                                 "open_tickets": len(tks), "ticket_ids": tks.ticket_id.tolist(), "tickets": rows,
                                 "categories": sorted(set(tks.category.dropna())), "group": group, "why": why})
@@ -477,6 +482,7 @@ def compute_week(d, ws):
         "ticket_groups": {k: {"count": sum(1 for x in od_with_tickets if x["group"] == k),
                               "amount": float(sum(x["overdue"] for x in od_with_tickets if x["group"] == k))}
                           for k in ("hold", "ask", "chase")},
+        "ticket_top50": sum(1 for x in od_with_tickets if x["top50"]),
         "biggest": [f"{k} {money(v)}" for k, v in biggest.items()],
         "over_60_days": float(od[(we.normalize() - od.due_date).dt.days > 60].amount.sum()),
     }
@@ -575,7 +581,9 @@ def compute_week(d, ws):
     # A ticket with no reply yet is only a miss once its working-hours clock has passed the target.
     # Weekend and overnight tickets have not used any working time yet, so they are "not yet due".
     elapsed = [business_hours(c, monday_run, 8, 18) if pd.isna(r) else np.nan for c, r in zip(wt_all.created_at, wt_all.first_response_at)]
-    not_due_mask = np.array([pd.notna(e) and e < lim for e, lim in zip(elapsed, wt_all.sla_limit)], dtype=bool)
+    would_be_not_due = np.array([pd.notna(e) and e < lim for e, lim in zip(elapsed, wt_all.sla_limit)], dtype=bool)
+    clock_fix = "response-clock-not-yet-due" in d["approved_defs"]
+    not_due_mask = would_be_not_due if clock_fix else np.zeros(len(wt_all), dtype=bool)
     wt_all = wt_all.assign(elapsed_bh=elapsed)
     not_due = wt_all[not_due_mask]
     wt = wt_all[~not_due_mask]
@@ -589,10 +597,16 @@ def compute_week(d, ws):
         miss_rows.append({"customer": r.customer_name, "ticket": r.ticket_id, "arrived": when(r.created_at),
                           "replied": when(r.first_response_at) if pd.notna(r.first_response_at) else None,
                           "took": dur(took) + ("" if pd.notna(r.first_reply_bh) else ", no reply yet"),
-                          "over_by": dur(took - 1.0), "assignee": None if pd.isna(r.assignee) else r.assignee,
+                          "over_by": "no working time used yet" if took < 1.0 else dur(took - 1.0), "pending": bool(took < 1.0),
+                          "assignee": None if pd.isna(r.assignee) else r.assignee,
                           "category": None if pd.isna(r.category) else r.category, "outside_hours": bool(outside)})
     why_sup = []
     ent_nd = not_due[not_due.plan == "Enterprise"]
+    pending_nd = wt_all[would_be_not_due & ~not_due_mask & (wt_all.plan == "Enterprise")]
+    if len(pending_nd):
+        why_sup.append(f"{len(pending_nd)} of these misses arrived outside working hours and had used no working time yet. "
+                       f"A proposed definition change would count them as not due; it waits on the Head of Support checking "
+                       f"what Enterprise contracts promise out of hours.")
     if len(ent_nd):
         why_sup.append(f"{len(ent_nd)} Enterprise ticket{'s' if len(ent_nd) > 1 else ''} arrived outside working hours and "
                        f"{'are' if len(ent_nd) > 1 else 'is'} not due yet: not counted as missed.")
@@ -657,7 +671,7 @@ def compute_week(d, ws):
         "sla_met_pct": None if wt.empty else float(wt.sla_met.mean() * 100),
         "first_reply_typical_bh": None if wt.empty else float(wt.first_reply_bh.median()),
         "enterprise_tickets": len(ent), "enterprise_missed": len(ent_miss),
-        "enterprise_not_due": len(ent_nd), "not_due": len(not_due),
+        "enterprise_not_due": len(ent_nd), "not_due": len(not_due), "enterprise_pending_not_due": len(pending_nd),
         "enterprise_within_hour_pct": None if ent.empty else float((len(ent) - len(ent_miss)) / len(ent) * 100),
         "enterprise_missed_list": [f"{x['customer']}: ticket {x['ticket']} ({x['took']})" for x in miss_rows],
         "enterprise_misses": miss_rows, "why": why_sup, "topic_detail": topic_detail,
@@ -874,7 +888,9 @@ def flags_for(w):
         parts = [f"hold {g['hold']['count']} ({money(g['hold']['amount'])}, the ticket disputes the invoice)" if g["hold"]["count"] else "",
                  f"ask the account manager on {g['ask']['count']} ({money(g['ask']['amount'])})" if g["ask"]["count"] else "",
                  f"chase {g['chase']['count']} as normal ({money(g['chase']['amount'])})" if g["chase"]["count"] else ""]
-        add("overdue", f"{len(od['with_open_tickets'])} overdue customers have open support tickets: " + "; ".join(x for x in parts if x) + ".")
+        t50 = od.get("ticket_top50", 0)
+        add("overdue", f"{len(od['with_open_tickets'])} overdue customers have open support tickets. Recommended: " + "; ".join(x for x in parts if x) + "."
+                       + (f" {t50} {'is a' if t50 == 1 else 'are'} top-50 account{'' if t50 == 1 else 's'}: through the account manager only." if t50 else ""))
     c = m["cash"]
     if c["unmatched_over_5_days"] or od["likely_already_paid"] > 0:
         n = len(c["unmatched_over_5_days"])
@@ -890,9 +906,10 @@ def flags_for(w):
     s = m["support"]
     if s["enterprise_missed"]:
         worst = max(s.get("enterprise_misses", []), key=lambda x: x["over_by"], default=None)
-        names = ", ".join(f"{x['customer']} (over by {x['over_by']})" for x in s.get("enterprise_misses", [])[:3])
+        names = ", ".join(f"{x['customer']} (over by {x['over_by']})" for x in s.get("enterprise_misses", []) if not x.get("pending"))
         add("support", f"Enterprise 1-hour response missed {s['enterprise_missed']} of {s['enterprise_tickets']} times: {names}"
                        + (f"; {s['enterprise_not_due']} more arrived at the weekend and are not due yet" if s.get("enterprise_not_due") else "")
+                       + (f" ({s['enterprise_pending_not_due']} arrived out of hours with no working time used; a proposed change is waiting on sign-off)" if s.get("enterprise_pending_not_due") else "")
                        + f". Typical week: {fmt(t['ent_missed'])} misses.")
     if s["csat_pct"] is not None and s["csat_pct"] < 84 and s["csat_rated"] >= 5:
         add("support", f"Satisfaction {s['csat_pct']:.0f}% is below the 84% floor agreed with the COO "

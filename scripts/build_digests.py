@@ -202,6 +202,10 @@ def main():
         for stmt in [s for s in schema.split(";") if s.strip()]:
             conn.execute(text(stmt))
     raw = {t: pd.read_sql(f'select * from public."{t}"', engine) for t in TABLES + ["match_overrides"]}
+    cf = Path(__file__).resolve().parent.parent / "definitions" / "changes.csv"
+    if cf.exists():
+        dfc = pd.read_csv(cf, dtype=str).fillna("")
+        raw["approved_definitions"] = dfc[(dfc.status.str.lower() == "approved") & (dfc.approved_on != "") & (dfc.approver != "")].id.tolist()
     releases_file = Path(__file__).resolve().parent.parent / "config" / "releases.csv"
     if releases_file.exists():
         raw["releases"] = pd.read_csv(releases_file)

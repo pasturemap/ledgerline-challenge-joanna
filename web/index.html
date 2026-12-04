@@ -368,6 +368,7 @@ function renderFresh() {
 }
 
 // ---------- charts ----------
+const LABEL_BOX = { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 3, padding: { top: 1, bottom: 1, left: 3, right: 3 } };
 function seriesFor(key, upto, n) {
   const rows = numbers.filter(r => r.week_start <= upto);
   const pick = n === 0 ? rows : rows.slice(-n);
@@ -385,11 +386,11 @@ function lineChart(id, series, fmt, color, opts = {}) {
   const n = series.length, cut = cutFor(opts.key || series.key, series);
   const sets = [{ data: series.map(p => p.y), borderColor: color, backgroundColor: color + '22', fill: !!opts.fill, tension: .3,
     pointRadius: n > 16 ? 0 : 3, borderWidth: 2, spanGaps: true, segment: segFor(cut),
-    datalabels: { display: sparseLabel(n), align: 'top', anchor: 'end', font: { size: 10, weight: '500' }, color: '#3b4652', formatter: v => fmt(v) } }];
+    datalabels: { ...LABEL_BOX, display: sparseLabel(n), align: 'top', anchor: 'end', offset: 4, clamp: true, font: { size: 10, weight: '500' }, color: '#3b4652', formatter: v => fmt(v) } }];
   if (opts.goal != null) sets.push({ data: series.map(() => opts.goal), borderColor: C.navy, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false,
-    datalabels: { display: ctx => ctx.dataIndex === n - 1, align: 'bottom', anchor: 'end', color: C.navy, font: { size: 10, weight: '600' }, formatter: () => 'Goal ' + fmt(opts.goal) } });
+    datalabels: { ...LABEL_BOX, display: ctx => ctx.dataIndex === n - 1, align: 'bottom', anchor: 'end', color: C.navy, font: { size: 10, weight: '600' }, formatter: () => 'Goal ' + fmt(opts.goal) } });
   charts.push(new Chart(el, { type: 'line', data: { labels: labelsFor(series), datasets: sets }, plugins: [defMarker],
-    options: { maintainAspectRatio: false, layout: { padding: { top: 20, right: opts.goal != null ? 56 : 18, left: 4 } },
+    options: { maintainAspectRatio: false, layout: { padding: { top: 22, right: opts.goal != null ? 56 : 24, left: 22 } },
       plugins: { legend: { display: false }, defMarker: cut || {}, tooltip: { callbacks: { label: c => fmt(c.raw) + (cut && cut.fwd && c.dataIndex < cut.idx ? ' (old definition)' : '') } } },
       scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 11 } } },
                 y: { display: !!opts.axis, grace: '12%', grid: { color: '#F0EEE7' }, ticks: { callback: v => fmt(v), font: { size: 10 } } } } } }));
@@ -413,9 +414,9 @@ function spark(id, key, color) {
   const s = seriesFor(key, current.week_start, 12), n = s.length, cut = cutFor(key, s);
   charts.push(new Chart(el, { type: 'line', plugins: [defMarker], data: { labels: s.map(p => p.x), datasets: [{ data: s.map(p => p.y), borderColor: color, backgroundColor: color + '1f',
     fill: true, tension: .35, segment: segFor(cut), pointRadius: ctx => ctx.dataIndex === n - 1 ? 3 : 0, borderWidth: 2, spanGaps: true,
-    datalabels: { display: ctx => (ctx.dataIndex === 0 || ctx.dataIndex === n - 1) && ctx.dataset.data[ctx.dataIndex] != null,
-      align: ctx => ctx.dataIndex === 0 ? 'right' : 'left', anchor: 'center', offset: 4, font: { size: 9, weight: '600' }, color: '#3b4652', formatter: v => METRICS[key].fmt(v) } }] },
-    options: { maintainAspectRatio: false, layout: { padding: { top: 6, bottom: 2 } }, plugins: { legend: { display: false }, tooltip: { enabled: false }, defMarker: cut ? { ...cut, small: true } : {} },
+    datalabels: { ...LABEL_BOX, display: ctx => (ctx.dataIndex === 0 || ctx.dataIndex === n - 1) && ctx.dataset.data[ctx.dataIndex] != null,
+      align: 'top', anchor: 'end', offset: 3, clamp: true, font: { size: 9, weight: '600' }, color: '#3b4652', formatter: v => METRICS[key].fmt(v) } }] },
+    options: { maintainAspectRatio: false, layout: { padding: { top: 16, bottom: 2, left: 30, right: 30 } }, plugins: { legend: { display: false }, tooltip: { enabled: false }, defMarker: cut ? { ...cut, small: true } : {} },
       scales: { x: { display: false }, y: { display: false, grace: '20%' } } } }));
 }
 
@@ -492,7 +493,7 @@ function pageOverview(w) {
   <div class="mt">${goalsCard(w)}</div>`;
 }
 function postOverview() {
-  [['arr', C.navy], ['nrr', C.navy], ['cash', C.teal], ['overdue', C.teal], ['won_value', C.purple], ['pipeline', C.purple], ['demo_within_hour', C.amber]].forEach(([k, c]) => spark('sp-' + k, k, c));
+  [['arr', C.navy], ['nrr', C.navy], ['cash', C.teal], ['overdue', C.teal], ['won_value', C.purple], ['pipeline', C.purple], ['demo_within_hour', C.purple]].forEach(([k, c]) => spark('sp-' + k, k, c));
   if (current.payload.metrics.support.available === false) spark('sp-customers', 'customers', C.navy); else spark('sp-sla', 'sla', C.teal);
 }
 
@@ -581,7 +582,7 @@ function postCash() {
   lineChart('ch-overdue', seriesFor('overdue', ws, range), short, C.teal, { goal: 420000 });
   const s = seriesFor('cash', ws, range);
   barChart('ch-cash', labelsFor(s), [{ label: 'Cash collected', data: s.map(p => p.y), backgroundColor: C.teal }], short);
-  [['cash', C.teal], ['overdue', C.teal], ['likely_paid', C.amber], ['unmatched_cash', C.teal]].forEach(([k, c]) => spark('sp-' + k, k, c));
+  [['cash', C.teal], ['overdue', C.teal], ['likely_paid', C.teal], ['unmatched_cash', C.teal]].forEach(([k, c]) => spark('sp-' + k, k, c));
 }
 
 function pageSales(w) {
@@ -609,12 +610,12 @@ function pageSales(w) {
 }
 function postSales() {
   const ws = current.week_start;
-  lineChart('ch-demo', seriesFor('demo_within_hour', ws, range), pct0, C.amber, { goal: 100 });
+  lineChart('ch-demo', seriesFor('demo_within_hour', ws, range), pct0, C.purple, { goal: 100 });
   const l = seriesFor('leads', ws, range), d = seriesFor('demo_requests', ws, range);
   barChart('ch-leads', labelsFor(l), [{ label: 'Leads', data: l.map(p => p.y), backgroundColor: C.lilac }, { label: 'Demo requests', data: d.map(p => p.y), backgroundColor: C.purple }], n0);
   const b = seriesFor('won_value', ws, range);
   barChart('ch-won', labelsFor(b), [{ label: 'Bookings', data: b.map(p => p.y), backgroundColor: C.purple }], short);
-  [['leads', C.purple], ['demo_within_hour', C.amber], ['won_value', C.purple], ['pipeline', C.purple]].forEach(([k, c]) => spark('sp-' + k, k, c));
+  [['leads', C.purple], ['demo_within_hour', C.purple], ['won_value', C.purple], ['pipeline', C.purple]].forEach(([k, c]) => spark('sp-' + k, k, c));
 }
 
 function pageSupport(w) {

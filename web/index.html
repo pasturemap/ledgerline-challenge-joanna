@@ -68,6 +68,8 @@
   .bar { height: 8px; background: #EEECE5; border-radius: 6px; margin: 7px 0 4px; overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 6px; background: var(--coral); }
   .bar i.met { background: var(--navy); }
+  .bar { position: relative; } .bar i.pend { position: absolute; top: 0; background: rgba(245, 77, 70, 0.28); border-radius: 0 6px 6px 0; }
+  .gkey { display: inline-block; width: 14px; height: 6px; border-radius: 3px; background: rgba(245, 77, 70, 0.28); margin: 0 4px 1px 6px; vertical-align: middle; }
   .goal .gnote { font-size: 12px; color: var(--muted); }
   .rows { margin: 0; padding: 0; list-style: none; }
   .rows li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid #F0EEE7; }
@@ -461,10 +463,14 @@ function goalsCard(w) {
     if (g.metric === 'overdue') { const cur = Number(String(g.current).replace(/[$,]/g, '')); return Math.max(0.02, Math.min(1, (633245 - cur) / (633245 - 420000))); }
     const cur = parseFloat(g.current), goal = g.goal.includes('84') ? 84 : 100; return Math.max(0.02, Math.min(1, cur / goal));
   };
+  // Overdue: money already received but not yet applied to the invoice is shown as a faded extension of the bar.
+  const paid = (w.metrics && w.metrics.overdue && w.metrics.overdue.likely_already_paid) || 0;
+  const pend = g => g.metric === 'overdue' && g.status !== 'n/a' && paid > 0 ? Math.max(0, Math.min(1 - fill(g), paid / (633245 - 420000))) : 0;
   return `<div class="card"><h3>Goals <span class="hint">set by the COO</span></h3>${w.goals.map(g => `<div class="goal">
     <div class="gtop"><span>${esc(g.label)}</span><span><b>${esc(g.current)}</b> <span class="muted">/ ${esc(g.goal)}</span></span></div>
-    <div class="bar"><i class="${g.status === 'met' ? 'met' : ''}" style="width:${Math.round(fill(g) * 100)}%"></i></div>
-    <div class="gnote">${g.status === 'met' ? 'On goal' : g.status === 'not met' ? 'Not on goal' : 'For reference'}${g.note ? ' · ' + esc(g.note) : ''}</div></div>`).join('')}</div>`;
+    <div class="bar"><i class="${g.status === 'met' ? 'met' : ''}" style="width:${Math.round(fill(g) * 100)}%"></i>${pend(g) ? `<i class="pend" style="left:${Math.round(fill(g) * 100)}%;width:${Math.round(pend(g) * 100)}%"></i>` : ''}</div>
+    <div class="gnote">${g.status === 'met' ? 'On goal' : g.status === 'not met' ? 'Not on goal' : 'For reference'}${g.note ? ' · ' + esc(g.note) : ''}${pend(g)
+      ? ` · <span class="gkey"></span>${usd(paid)} already received, not yet applied (comes off when matches are confirmed) · <b>${usd(Number(String(g.current).replace(/[$,]/g, '')) - 420000 - paid)} still to collect</b>` : ''}</div></div>`).join('')}</div>`;
 }
 
 // ---------- pages ----------

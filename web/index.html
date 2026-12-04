@@ -735,16 +735,15 @@ function pageDigest(w) {
         <button class="btn primary" id="btn-approve" ${approved ? 'disabled' : ''}>${approved ? 'Approved' : 'Approve'}</button>
         <button class="btn" id="btn-copy">Copy for Slack</button>
         <span class="muted small">${approved && current.reviewed_at ? 'Approved ' + fmtDT(new Date(current.reviewed_at)) : 'Nothing is sent until the COO approves.'}</span></div></div>
-    <div class="grid g2 mt"><div class="card"><h3>Slack post <span class="hint">built from your Right and Wrong decisions</span></h3><div class="slack">${esc(slackText())}</div></div>
-      ${feedbackCard(feedback.filter(f => f.week_start === current.week_start), 'Feedback this week', { compact: true })}</div>
-    <div class="grid g2 mt"><div class="card"><h3>How this draft was made</h3>${list([
+    <div class="grid g2 mt">${feedbackCard(feedback.filter(f => f.week_start === current.week_start), 'Feedback this week', { compact: true })}
+      <div class="card"><h3>How this draft was made</h3>${list([
         '<b>Code</b> worked out every number, driver and flag from the source records, and picked the five biggest changes.',
         aiOn() ? '<b>Claude</b> wrote the words from those facts only. Ticket text is never sent.'
                : '<b>No AI this week.</b> Nothing goes to an AI model until Legal signs the Anthropic DPA. Code wrote these lines; the numbers are identical either way.',
         '<b>A checker</b> marks any number in an AI draft that is not in the facts.',
         '<b>The COO</b> marks lines Right or Wrong. A Wrong line is corrected, removed or turned into a question for its owner, and the Slack post is built from those decisions.',
-        '<b>Each Wrong</b> is routed to who fixes it next time: code, AI wording, or a person. The full log is on Data sources.'])}</div>
-      ${goalsCard(w)}</div>
+        '<b>Each Wrong</b> is routed to who fixes it next time: code, AI wording, or a person. The full log is on Data sources.'])}</div></div>
+    <div class="mt">${goalsCard(w)}</div>
   </div>`;
 }
 

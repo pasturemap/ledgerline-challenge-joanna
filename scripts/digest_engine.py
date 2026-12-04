@@ -13,9 +13,34 @@ import numpy as np
 import pandas as pd
 
 AS_OF = pd.Timestamp("2026-10-31 23:59")
-FIRST_WEEK = pd.Timestamp("2026-07-06")      # first full week with ticket text
-HISTORY_FROM = pd.Timestamp("2026-01-05")    # older weeks feed the "typical week" line
+FIRST_WEEK = pd.Timestamp("2026-07-06")      # first full week with ticket text: AI drafts start here
+HISTORY_FROM = pd.Timestamp("2023-01-02")    # first Monday of 2023: numbers go back this far
+TICKET_DETAIL_FROM = pd.Timestamp("2026-07-01")  # the data room keeps ticket text for the last 4 months only
 TYPICAL_WEEKS = 8
+
+# Goals the COO set (Maya Lindqvist, challenge day)
+GOALS = {
+    "overdue": {"from": 633245.0, "to": 420000.0, "by": "2027-04-30"},
+    "enterprise_within_hour_pct": 100.0,
+    "demo_within_hour_pct": 100.0,
+    "nrr_pct": 100.0,
+    "csat_floor_pct": 84.0,
+}
+
+# Who owns each area, from the org chart
+OWNERS = {
+    "arr": "Daniel Banerjee, Head of Customer Success",
+    "customers": "Daniel Banerjee, Head of Customer Success",
+    "retention": "Daniel Banerjee, Head of Customer Success",
+    "cash": "Dana Ruiz, VP Finance",
+    "overdue": "Dana Ruiz, VP Finance",
+    "cash_application": "Marcus Bell, Staff Accountant",
+    "leads": "Tom Okafor, VP Marketing",
+    "demo_response": "Renata Kowalczyk, Head of Sales",
+    "pipeline": "Renata Kowalczyk, Head of Sales",
+    "support": "Sam Whitfield, Head of Support",
+    "data": "Maya Lindqvist, COO",
+}
 
 
 # ---------- helpers ----------
@@ -235,8 +260,21 @@ def compute_week(d, ws):
         label = {"new": "New customer", "expansion": "Expansion", "contraction": "Contraction", "churn": "Lost"}[r.kind]
         extra = f", reason given: {c.churn_reason}" if r.kind == "churn" and pd.notna(c.churn_reason) else ""
         drivers.append(f"{label}: {c['name']} ({c.plan}) {'+' if r.delta > 0 else '-'}{money(abs(r.delta))}{extra}")
+    # Net and gross revenue retention, trailing 12 months, the way the ARR bridge does it
+    year_ago = we - pd.Timedelta(days=365)
+    opening_12 = arr_at(d, year_ago)
+    e12 = d["arr_events"][(d["arr_events"].date > year_ago) & (d["arr_events"].date <= we)]
+    exp12 = e12.loc[e12.kind == "expansion", "delta"].sum()
+    down12 = e12.loc[e12.kind.isin(["contraction", "churn"]), "delta"].sum()
+    full_year = year_ago >= pd.Timestamp("2023-01-01")   # ARR changes are only recorded from 2023
+    m["retention"] = {
+        "label": "Net revenue retention", "unit": "pct",
+        "value": float((opening_12 + exp12 + down12) / opening_12 * 100) if full_year else None,
+        "gross": float((opening_12 + down12) / opening_12 * 100) if full_year else None, "good": "up",
+    }
     m["arr"] = {
         "label": "Annual recurring revenue", "unit": "usd", "value": closing, "prior": prior_closing,
+        "mrr": closing / 12,
         "change": closing - prior_closing, "good": "up",
         "parts": [["New", sums["new"]], ["Expansion", sums["expansion"]],
                   ["Contraction", sums["contraction"]], ["Lost", sums["churn"]]],
@@ -264,10 +302,15 @@ def compute_week(d, ws):
     p = d["payments"]
     rec = p[(p.received_date >= ws.normalize()) & (p.received_date <= we)]
     unap = unapplied_at(d, we)
+    working_days_waiting = np.busday_count(unap.received_date.values.astype("datetime64[D]"),
+                                           np.datetime64(we.normalize().date()))
+    stale = unap[working_days_waiting > 5]
     m["cash"] = {
         "label": "Cash collected", "unit": "usd", "value": float(rec.amount.sum()), "count": len(rec),
         "by_method": {k: float(v) for k, v in rec.groupby("method").amount.sum().items()},
         "unapplied_count": len(unap), "unapplied_amount": float(unap.amount.sum()), "good": "up",
+        "unmatched_over_5_days": [f"{r.payer_name} {money(r.amount)}, received {r.received_date:%b %d}"
+                                  for r in stale.sort_values("received_date").itertuples()],
     }
 
     # 4. Overdue invoices
@@ -309,6 +352,11 @@ def compute_week(d, ws):
     replied = wl[wl.first_response_at.notna() & (wl.first_response_at <= monday_run)]
     waiting = wl[wl.first_response_at.isna() | (wl.first_response_at > monday_run)]
     demo = wl[wl.source_form == "demo_request"]
+    demo_bh = [business_hours(c, r if pd.notna(r) and r <= monday_run else monday_run, 8, 17)
+               for c, r in zip(demo.created_at, demo.first_response_at)]
+    demo_replied = [pd.notna(r) and r <= monday_run for r in demo.first_response_at]
+    demo_ok = [ok and h <= 1 for ok, h in zip(demo_replied, demo_bh)]
+    demo_replied_bh = [h for ok, h in zip(demo_replied, demo_bh) if ok]
     ah = replied[replied.after_hours]
     dh = replied[~replied.after_hours]
     dq = wl.disqualified_reason.value_counts()
@@ -323,6 +371,9 @@ def compute_week(d, ws):
         "not_prospects": {k: int(dq.get(k, 0)) for k in ["Existing customer", "Student or researcher",
                                                           "Vendor pitch", "Spam or test"]},
         "by_channel": {k: int(v) for k, v in wl.channel.value_counts().items()},
+        "demo_within_hour": int(sum(demo_ok)),
+        "demo_within_hour_pct": None if not len(demo) else float(sum(demo_ok) / len(demo) * 100),
+        "demo_reply_working_hours_typical": None if not demo_replied_bh else float(np.median(demo_replied_bh)),
     }
 
     # 6. Pipeline (new business)
@@ -360,6 +411,7 @@ def compute_week(d, ws):
         "sla_met_pct": None if wt.empty else float(wt.sla_met.mean() * 100),
         "first_reply_typical_bh": None if wt.empty else float(wt.first_reply_bh.median()),
         "enterprise_tickets": len(ent), "enterprise_missed": len(ent_miss),
+        "enterprise_within_hour_pct": None if ent.empty else float((len(ent) - len(ent_miss)) / len(ent) * 100),
         "enterprise_missed_list": [f"{r.customer_name}: {r.subject} (" + ("no reply yet" if pd.isna(r.first_reply_bh) else f"{r.first_reply_bh:.1f} working hours") + ")"
                                    for r in ent_miss.sort_values("first_reply_bh", ascending=False).head(5).itertuples()],
         "csat_pct": None if rated.empty else float((rated >= 4).mean() * 100), "csat_rated": int(len(rated)),
@@ -367,8 +419,34 @@ def compute_week(d, ws):
         "reply_before_created": int(wt.reply_before_created.sum()),
         "open_at_week_end": len(open_tickets_at(d, we)),
         "topics": {k: int(v) for k, v in wt.topic.dropna().value_counts().items()},
+        "available": bool(we >= TICKET_DETAIL_FROM),
     }
-    return {"week_start": ws.strftime("%Y-%m-%d"), "week_end": we.strftime("%Y-%m-%d"),
+    if we < TICKET_DETAIL_FROM:
+        # No ticket-level records this far back: show the month from the monthly support report instead
+        tm = d["tickets_monthly"]
+        row = tm[tm.month == ws.strftime("%Y-%m")]
+        m["support"].update({"value": None, "sla_met_pct": None, "csat_pct": None, "first_reply_typical_bh": None,
+                             "open_at_week_end": None, "enterprise_tickets": None, "enterprise_missed": None,
+                             "enterprise_within_hour_pct": None, "by_category": {}, "topics": {}})
+        if len(row):
+            r0 = row.iloc[0]
+            m["support"]["monthly_report"] = {"month": r0["month"], "tickets": int(r0["tickets"]),
+                                              "on_time_pct": float(r0["sla_met_pct"]), "satisfied_pct": float(r0["csat_pct"])}
+    fresh = {}
+    for label, table, col in [("Contracts", "contracts", "term_start"), ("Invoices", "invoices", "issue_date"),
+                              ("Payments", "payments", "received_date"), ("Leads", "leads", "created_at"),
+                              ("Deals", "opportunities", "created_date"), ("Tickets", "tickets", "created_at")]:
+        col_vals = d[table][col]
+        latest = col_vals[col_vals <= we].max()
+        fresh[label] = None if pd.isna(latest) else latest.strftime("%Y-%m-%d")
+    # Payments, leads and tickets arrive every working day, so a gap of more than 2 days means a missed export
+    if we < TICKET_DETAIL_FROM:
+        fresh["Tickets"] = "monthly report only"
+    stale_sources = [k for k in ("Payments", "Leads", "Tickets")
+                     if not (k == "Tickets" and we < TICKET_DETAIL_FROM)
+                     and (fresh[k] is None or (we.normalize() - pd.Timestamp(fresh[k])).days > 2)]
+    return {"freshness": fresh, "stale_sources": stale_sources,
+            "week_start": ws.strftime("%Y-%m-%d"), "week_end": we.strftime("%Y-%m-%d"),
             "as_of": AS_OF.strftime("%Y-%m-%d"), "partial_week": bool(we < ws + pd.Timedelta(days=7) - pd.Timedelta(seconds=1)),
             "metrics": m}
 
@@ -388,6 +466,9 @@ SERIES = {
     "sla": lambda w: w["metrics"]["support"]["sla_met_pct"],
     "csat": lambda w: w["metrics"]["support"]["csat_pct"],
     "ent_missed": lambda w: w["metrics"]["support"]["enterprise_missed"],
+    "nrr": lambda w: w["metrics"]["retention"]["value"],
+    "demo_within_hour": lambda w: w["metrics"]["leads"]["demo_within_hour_pct"],
+    "backlog": lambda w: w["metrics"]["support"]["open_at_week_end"],
 }
 
 
@@ -401,7 +482,7 @@ def add_context(weeks):
         has_tickets = [p for p in prev if p["week_start"] >= FIRST_WEEK.strftime("%Y-%m-%d")]
         w["typical"] = {}
         for k, f in SERIES.items():
-            src = has_tickets if k in ("tickets", "sla", "csat", "ent_missed") else prev
+            src = has_tickets if k in ("tickets", "sla", "csat", "ent_missed", "backlog") else prev
             w["typical"][k] = typical([f(p) for p in src])
             w["typical"][k + "_weeks"] = len(src)
         # topic surges: this week's topic count vs typical week
@@ -416,40 +497,82 @@ def add_context(weeks):
                 surges.append({"topic": t, "this_week": n, "typical": round(base, 1)})
         w["metrics"]["support"]["topic_surges"] = sorted(surges, key=lambda s: -s["this_week"])
         w["flags"] = flags_for(w)
+        w["goals"] = goals_for(w)
     return weeks
+
+
+def goals_for(w):
+    m, g = w["metrics"], GOALS
+    od = m["overdue"]["value"]
+    ent = m["support"]["enterprise_within_hour_pct"]
+    demo = m["leads"]["demo_within_hour_pct"]
+    nrr = m["retention"]["value"]
+    cs = m["support"]["csat_pct"]
+    return [
+        {"metric": "overdue", "label": "Overdue invoices", "goal": f"{money(g['overdue']['to'])} by Apr 30, 2027",
+         "current": money(od),
+         # the goal was set at the end of October 2026, so earlier weeks show it for reference only
+         "status": ("n/a" if w["week_end"] < "2026-10-25" else ("met" if od <= g["overdue"]["to"] else "not met")),
+         "note": ("goal set Oct 2026, shown for reference" if w["week_end"] < "2026-10-25" else
+                  (f"{money(od - g['overdue']['to'])} to go" if od > g["overdue"]["to"] else "goal reached"))},
+        {"metric": "support", "label": "Enterprise tickets answered within 1 hour", "goal": "every time",
+         "current": "n/a" if ent is None else f"{ent:.0f}%", "status": "n/a" if ent is None else ("met" if ent >= 100 else "not met"),
+         "note": "" if ent is None else f"{m['support']['enterprise_missed']} of {m['support']['enterprise_tickets']} missed"},
+        {"metric": "demo_response", "label": "Demo requests answered within 1 working hour", "goal": "every time",
+         "current": "n/a" if demo is None else f"{demo:.0f}%", "status": "n/a" if demo is None else ("met" if demo >= 100 else "not met"),
+         "note": f"{m['leads']['demo_within_hour']} of {m['leads']['demo_requests']} on time"},
+        {"metric": "retention", "label": "Net revenue retention (last 12 months)", "goal": "over 100%",
+         "current": "n/a" if nrr is None else f"{nrr:.1f}%",
+         "status": "n/a" if nrr is None else ("met" if nrr > 100 else "not met"),
+         "note": "needs 12 months of history" if nrr is None else f"gross retention {m['retention']['gross']:.1f}%"},
+        {"metric": "support", "label": "Support satisfaction", "goal": "84% or higher",
+         "current": "n/a" if cs is None else f"{cs:.0f}%", "status": "n/a" if cs is None else ("met" if cs >= 84 else "not met"),
+         "note": "" if cs is None else f"from {m['support']['csat_rated']} ratings"},
+    ]
 
 
 def flags_for(w):
     m, t, f = w["metrics"], w["typical"], []
+    add = lambda owner, text: f.append({"owner": OWNERS[owner], "area": owner, "text": text})
+    if w.get("stale_sources"):
+        add("data", f"Data may be stale: no new records this week from {', '.join(w['stale_sources'])}. "
+                    f"Check the exports before trusting these numbers.")
     od = m["overdue"]
     if od["likely_already_paid"] > 0:
-        f.append(f"{money(od['likely_already_paid'])} of overdue invoices look already paid: money has arrived "
-                 f"but is not yet matched to the invoice. Do not chase these.")
+        add("overdue", f"{money(od['likely_already_paid'])} of overdue invoices look already paid: money has arrived "
+                       f"but is not yet matched to the invoice. Do not chase these.")
     if od["with_open_tickets"]:
         names = ", ".join(x["customer"] for x in od["with_open_tickets"][:3])
-        f.append(f"{len(od['with_open_tickets'])} overdue customers have an open support ticket ({names}). "
-                 f"Check with the account manager before finance chases.")
+        add("overdue", f"{len(od['with_open_tickets'])} overdue customers have an open support ticket ({names}). "
+                       f"Check with the account manager before finance chases.")
+    if m["cash"]["unmatched_over_5_days"]:
+        n = len(m["cash"]["unmatched_over_5_days"])
+        add("cash_application", f"{n} payment{'s have' if n > 1 else ' has'} waited more than 5 working "
+                                f"days to be matched to an invoice.")
     s = m["support"]
     if s["enterprise_missed"]:
-        f.append(f"Enterprise 1-hour response missed {s['enterprise_missed']} times "
-                 f"(typical week: {fmt(t['ent_missed'])}).")
+        add("support", f"Enterprise 1-hour response missed {s['enterprise_missed']} of {s['enterprise_tickets']} times "
+                       f"(goal: every time; typical week: {fmt(t['ent_missed'])} misses).")
     if s["csat_pct"] is not None and s["csat_pct"] < 84 and s["csat_rated"] >= 5:
-        f.append(f"Satisfaction {s['csat_pct']:.0f}% is below the 84% floor agreed with the COO "
-                 f"(based on {s['csat_rated']} ratings).")
+        add("support", f"Satisfaction {s['csat_pct']:.0f}% is below the 84% floor agreed with the COO "
+                       f"(based on {s['csat_rated']} ratings).")
     for sg in s.get("topic_surges", []):
-        f.append(f"Unusual support topic: {sg['topic']}, {sg['this_week']} tickets vs about {sg['typical']} in a typical week.")
+        add("support", f"Unusual support topic: {sg['topic']}, {sg['this_week']} tickets vs about {sg['typical']} in a typical week.")
     ld = m["leads"]
+    if ld["demo_requests"] and ld["demo_within_hour_pct"] is not None and ld["demo_within_hour_pct"] < 100:
+        add("demo_response", f"{ld['demo_within_hour']} of {ld['demo_requests']} demo requests were answered within "
+                             f"1 working hour (goal: every time).")
     if ld["still_waiting"] >= 10:
-        f.append(f"{ld['still_waiting']} of this week's leads ({ld['still_waiting_demo']} demo requests) had no reply "
-                 f"by Monday morning, so the reply time for this week will look better than it is.")
+        add("demo_response", f"{ld['still_waiting']} of this week's leads ({ld['still_waiting_demo']} demo requests) had no reply "
+                             f"by Monday morning, so the reply time for this week will look better than it is.")
     if m["customers"]["lost"]:
         short = [x for x in m["customers"]["lost_detail"] if x["months_as_customer"] <= 24]
         if short:
-            f.append(f"{len(short)} of {m['customers']['lost']} customers lost had been with us 2 years or less.")
+            add("customers", f"{len(short)} of {m['customers']['lost']} customers lost had been with us 2 years or less.")
     if m["pipeline"]["slipped_count"]:
-        f.append(f"{m['pipeline']['slipped_count']} open deals are past their expected close date with no update.")
+        add("pipeline", f"{m['pipeline']['slipped_count']} open deals are past their expected close date with no update.")
     if w["partial_week"]:
-        f.append(f"Partial week: data runs to {w['week_end']}.")
+        add("data", f"Partial week: data runs to {w['week_end']}.")
     return f
 
 
@@ -466,7 +589,7 @@ def numbers_checks(d, weeks_all):
     e = d["arr_events"].copy()
     e["month"] = e.date.dt.strftime("%Y-%m")
     piv = e.pivot_table(index="month", columns="kind", values="delta", aggfunc="sum").fillna(0)
-    for r in a[a.month >= "2026-01"].itertuples():
+    for r in a.itertuples():
         row = piv.loc[r.month] if r.month in piv.index else None
         ours = {"new": row.get("new", 0), "expansion": row.get("expansion", 0),
                 "contraction": -row.get("contraction", 0), "churn": -row.get("churn", 0)} if row is not None else {}
@@ -477,6 +600,21 @@ def numbers_checks(d, weeks_all):
         checks.append({"check": "ARR movements match the monthly ARR file", "period": r.month,
                        "source": f"closing {money(r.closing_arr)}", "digest": f"closing {money(closing)}",
                        "ok": bool(ok), "note": "" if ok else "new, expansion, contraction or churn differs"})
+    # Retention: trailing 12 months from the ARR file vs from the digest's own ARR events
+    am = a.set_index("month")
+    last = am.index.max()
+    months = am.loc[:last].tail(12)
+    open12 = am.loc[:last].iloc[-13]["closing_arr"]
+    nrr_file = (open12 + months.expansion_arr.sum() - months.contraction_arr.sum() - months.churned_arr.sum()) / open12 * 100
+    end = pd.Timestamp(last + "-01") + pd.offsets.MonthEnd(0) + pd.Timedelta(hours=23, minutes=59)
+    start = end - pd.Timedelta(days=365)
+    o = arr_at(d, start)
+    e12 = d["arr_events"][(d["arr_events"].date > start) & (d["arr_events"].date <= end)]
+    nrr_ours = (o + e12.loc[e12.kind == "expansion", "delta"].sum() +
+                e12.loc[e12.kind.isin(["contraction", "churn"]), "delta"].sum()) / o * 100
+    ok = abs(nrr_file - nrr_ours) < 0.05
+    checks.append({"check": "Net revenue retention matches the ARR file (board figure: 97.0%)", "period": f"12 months to {last}",
+                   "source": f"{nrr_file:.1f}%", "digest": f"{nrr_ours:.1f}%", "ok": bool(ok), "note": ""})
     # Overdue: our 31 Oct figure must equal the QuickBooks aging report
     ag = d["ar_aging"]
     ag_past = ag[pd.to_numeric(ag.days_past_due) > 0]
@@ -523,7 +661,7 @@ def receipt_match_accuracy(d, weeks):
                 wrong += 1
                 examples.append(f"{r['payer']} {money(r['amount'])}: guessed {r['likely_invoice']}, applied to {actual}")
     return {"check": "Receipt matching guesses vs where finance later applied the money",
-            "period": "Jul to Oct 2026", "source": f"{right + wrong} receipts later applied",
+            "period": "Jan 2023 to Oct 2026", "source": f"{right + wrong} receipts later applied",
             "digest": f"{right} guessed right, {wrong} wrong", "ok": wrong == 0, "level": "ok" if wrong == 0 else "warn",
             "note": "; ".join(examples[:3])}
 
@@ -532,7 +670,18 @@ def build_all(raw):
     d = prepare(raw)
     weeks_all = [compute_week(d, ws) for ws in week_starts(HISTORY_FROM)]
     weeks_all = add_context(weeks_all)
-    shown = [w for w in weeks_all if w["week_start"] >= FIRST_WEEK.strftime("%Y-%m-%d")]
     checks = numbers_checks(d, weeks_all)
-    checks.append(receipt_match_accuracy(d, shown))
-    return shown, checks
+    checks.append(receipt_match_accuracy(d, weeks_all))
+    return weeks_all, checks
+
+
+def weekly_numbers(weeks):
+    """One row per week with the headline numbers, for long-range charts."""
+    rows = []
+    for w in weeks:
+        row = {"week_start": w["week_start"]}
+        for k, f in SERIES.items():
+            v = f(w)
+            row[k] = None if v is None or (isinstance(v, float) and np.isnan(v)) else float(v)
+        rows.append(row)
+    return rows

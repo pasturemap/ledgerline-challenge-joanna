@@ -16,7 +16,7 @@ import pandas as pd
 from sqlalchemy import text
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from digest_engine import build_all  # noqa: E402
+from digest_engine import build_all, weekly_numbers  # noqa: E402
 from load_csvs import get_engine  # noqa: E402
 
 TABLES = ["contracts", "customers", "invoices", "payments", "ar_aging", "arr_movements_monthly",
@@ -41,6 +41,16 @@ create table if not exists public.numbers_checks (
     check_name text, period text, source_value text, digest_value text,
     ok boolean, level text, note text, checked_at timestamptz
 );
+create table if not exists public.weekly_numbers (
+    week_start date primary key,
+    arr numeric, arr_change numeric, cash numeric, overdue numeric, leads numeric, lead_reply numeric,
+    pipeline numeric, won_value numeric, tickets numeric, sla numeric, csat numeric, ent_missed numeric,
+    nrr numeric, demo_within_hour numeric, backlog numeric
+);
+alter table public.weekly_numbers enable row level security;
+drop policy if exists "public read" on public.weekly_numbers;
+create policy "public read" on public.weekly_numbers for select to anon, authenticated using (true);
+grant select on public.weekly_numbers to anon, authenticated;
 create table if not exists public.digest_feedback (
     id bigserial primary key,
     week_start date,
@@ -91,6 +101,11 @@ def main():
                 on conflict (week_start) do update
                   set week_end = excluded.week_end, payload = excluded.payload, generated_at = excluded.generated_at
             """), {"ws": w["week_start"], "we": w["week_end"], "p": json.dumps(w, default=str), "g": now})
+        conn.execute(text("delete from public.weekly_numbers"))
+        rows = weekly_numbers(weeks)
+        cols = [c for c in rows[0] if c != "week_start"]
+        conn.execute(text(f"insert into public.weekly_numbers (week_start, {', '.join(cols)}) "
+                          f"values (:week_start, {', '.join(':' + c for c in cols)})"), rows)
         conn.execute(text("delete from public.numbers_checks"))
         for c in checks:
             conn.execute(text("""

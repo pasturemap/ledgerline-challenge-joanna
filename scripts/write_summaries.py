@@ -6,7 +6,8 @@ Usage (from the project folder, with the virtual environment active):
     python scripts/write_summaries.py               # weeks that have no summary yet
     python scripts/write_summaries.py --latest      # only the most recent week
     python scripts/write_summaries.py --week 2026-10-26
-    python scripts/write_summaries.py --all --force # rewrite every week
+    python scripts/write_summaries.py --all --force # rewrite every week from July 2026
+    python scripts/write_summaries.py --history     # also draft the weeks back to 2023 (about 200 calls)
 
 What goes to the AI model: the computed numbers, customer names and the
 flags. What never goes: ticket text or subjects (support policy: ticket
@@ -25,11 +26,12 @@ from sqlalchemy import text
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from load_csvs import get_engine  # noqa: E402
+from digest_engine import OWNERS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 MODEL = os.getenv("SUMMARY_MODEL", "claude-sonnet-5-5").strip()
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 
 SYSTEM = """You draft the Monday metrics digest for Ledgerline's leadership team. The COO reviews and edits your draft before anyone sees it.
 
@@ -40,11 +42,21 @@ Rules:
 - Plain, direct language for busy executives. Short sentences. No jargon, no em dashes, no exclamation marks, no praise or blame of named employees.
 - Treat a partial week, leads still waiting for a reply, and money received but not yet matched as reasons a number may look better or worse than it is, and say so.
 
-Submit your draft with the submit_digest tool: a one-sentence headline, at most 6 changes (most important first), up to 4 items needing attention taken from the flags, and any changes the data does not explain."""
+- Mention goals only when this week moved toward or away from one, using the goal's own wording.
+- The COO wants the five things that changed, not a full report. Keep each change to two sentences.
+
+Submit your draft with the submit_digest tool: a one-sentence headline, at most 5 changes (most important first, each tagged with its area), up to 4 items needing attention taken from the flags (each tagged with the flag's area), and any changes the data does not explain. Owners are added by the system from the area tag; do not name owners yourself."""
 
 
 def money(x):
     return None if x is None else (f"-${abs(x):,.0f}" if x < 0 else f"${x:,.0f}")
+
+
+def signed(x):
+    """'up $10,776' / 'down $8,160': no minus signs for the model to double up."""
+    if x is None:
+        return None
+    return "no change" if abs(x) < 0.5 else (f"up ${x:,.0f}" if x > 0 else f"down ${abs(x):,.0f}")
 
 
 def num(x, d=0):
@@ -54,17 +66,21 @@ def num(x, d=0):
 def facts_for(p):
     """Compact, pre-formatted facts. No ticket text or ticket subjects."""
     m, t = p["metrics"], p["typical"]
+    r = m["retention"]
     a, c, cash, od, ld, pl, sp = (m[k] for k in ["arr", "customers", "cash", "overdue", "leads", "pipeline", "support"])
     return {
         "week": f"{p['week_start']} to {p['week_end']}", "partial_week": p["partial_week"],
-        "arr": {"closing": money(a["value"]), "change_this_week": money(a["change"]),
-                "typical_week_change": money(t["arr_change"]),
-                "parts": {k: money(v) for k, v in a["parts"]}, "drivers": a["drivers"]},
+        "arr": {"closing": money(a["value"]), "mrr": money(a["mrr"]), "change_this_week": signed(a["change"]),
+                "typical_week_change": signed(t["arr_change"]),
+                "parts": {k: signed(v) for k, v in a["parts"]}, "drivers": a["drivers"]},
+        "retention": {"net_revenue_retention_last_12_months_pct": num(r["value"], 1),
+                      "gross_revenue_retention_last_12_months_pct": num(r["gross"], 1)},
         "customers": {"active": num(c["value"]), "won_count": c["won"], "lost_count": c["lost"], "won_names": c["won_names"],
                       "lost_customers": [{k: (money(v) if k == "arr" else v) for k, v in x.items()} for x in c["lost_detail"]]},
         "cash": {"collected": money(cash["value"]), "typical_week": money(t["cash"]), "receipts": cash["count"],
                  "received_not_yet_matched": money(cash["unapplied_amount"]),
-                 "received_not_yet_matched_count": cash["unapplied_count"]},
+                 "received_not_yet_matched_count": cash["unapplied_count"],
+                 "waiting_over_5_working_days_to_be_matched": cash["unmatched_over_5_days"]},
         "overdue": {"total": money(od["value"]), "last_week": money(od["prior"]), "invoices": od["count"],
                     "newly_overdue": money(od["newly_overdue"]), "newly_overdue_count": od["newly_overdue_count"],
                     "newly_overdue_top": od["newly_overdue_top"],
@@ -82,10 +98,13 @@ def facts_for(p):
                   "share_arriving_after_4pm_or_weekend_pct": num(ld["after_hours_share"]),
                   "typical_hours_to_reply_after_hours": num(ld["after_hours_reply_typical"], 1),
                   "typical_hours_to_reply_daytime": num(ld["daytime_reply_typical"], 1),
-                  "not_real_prospects": ld["not_prospects"]},
+                  "not_real_prospects": ld["not_prospects"],
+                  "demo_requests_answered_within_1_working_hour": ld["demo_within_hour"],
+                  "demo_requests_answered_within_1_working_hour_pct": num(ld["demo_within_hour_pct"]),
+                  "typical_working_hours_to_answer_demo_request": num(ld["demo_reply_working_hours_typical"], 1)},
         "pipeline": {"open_value": money(pl["value"]), "open_deals": pl["open_count"],
                      "created": pl["created"], "created_value": money(pl["created_value"]),
-                     "won": pl["won"], "won_value": money(pl["won_value"]), "won_deals": pl["won_names"],
+                     "bookings_won": pl["won"], "bookings_value": money(pl["won_value"]), "won_deals": pl["won_names"],
                      "lost": pl["lost"], "lost_value": money(pl["lost_value"]), "loss_reasons": pl["loss_reasons"],
                      "lost_to_competitors": pl["lost_to"], "past_expected_close": pl["slipped"]},
         "support": {"tickets": sp["value"], "typical_week": num(t["tickets"]), "by_category": sp["by_category"],
@@ -93,8 +112,11 @@ def facts_for(p):
                     "enterprise_tickets": sp["enterprise_tickets"], "enterprise_1_hour_missed": sp["enterprise_missed"],
                     "typical_week_enterprise_missed": num(t["ent_missed"], 1),
                     "satisfied_pct": num(sp["csat_pct"]), "satisfaction_ratings": sp["csat_rated"],
-                    "satisfaction_floor_pct": "84", "topics": sp["topics"], "topic_surges": sp["topic_surges"]},
-        "flags": p["flags"],
+                    "satisfaction_floor_pct": "84", "topics": sp["topics"], "topic_surges": sp["topic_surges"],
+                    "open_tickets_backlog_at_week_end": sp["open_at_week_end"],
+                    "typical_week_backlog": num(t["backlog"])},
+        "goals": [{k: g[k] for k in ("label", "goal", "current", "status", "note")} for g in p["goals"]],
+        "flags": [{"area": f["area"], "text": f["text"]} for f in p["flags"]],
     }
 
 
@@ -126,7 +148,7 @@ def verify(summary, facts):
     summary["checks"] = {
         "headline": check(summary.get("headline", "")),
         "changes": [check(c.get("text", "")) for c in summary.get("changes", [])],
-        "needs_attention": [check(x) for x in summary.get("needs_attention", [])],
+        "needs_attention": [check(x["text"] if isinstance(x, dict) else x) for x in summary.get("needs_attention", [])],
         "not_explained": [check(x) for x in summary.get("not_explained", [])],
     }
     summary["unverified_count"] = sum(len(x) for x in [summary["checks"]["headline"]] +
@@ -135,17 +157,23 @@ def verify(summary, facts):
     return summary
 
 
+AREAS = ["arr", "customers", "retention", "cash", "overdue", "cash_application", "leads",
+         "demo_response", "pipeline", "support", "data"]
+
 SCHEMA = {
     "type": "object",
     "properties": {
         "headline": {"type": "string", "description": "One sentence on the most important thing this week"},
-        "changes": {"type": "array", "maxItems": 6, "items": {
+        "changes": {"type": "array", "maxItems": 5, "items": {
             "type": "object",
             "properties": {
-                "metric": {"type": "string", "enum": ["arr", "customers", "cash", "overdue", "leads", "pipeline", "support"]},
+                "metric": {"type": "string", "enum": AREAS},
                 "text": {"type": "string", "description": "What changed and why, one or two sentences"}},
             "required": ["metric", "text"]}},
-        "needs_attention": {"type": "array", "maxItems": 4, "items": {"type": "string"}},
+        "needs_attention": {"type": "array", "maxItems": 4, "items": {
+            "type": "object",
+            "properties": {"metric": {"type": "string", "enum": AREAS}, "text": {"type": "string"}},
+            "required": ["metric", "text"]}},
         "not_explained": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["headline", "changes", "needs_attention", "not_explained"],
@@ -201,8 +229,12 @@ def main():
         rows = rows[rows.week_start.astype(str) == wk]
     elif "--latest" in args:
         rows = rows.tail(1)
-    elif not force:
-        rows = rows[rows.summary.isna()]
+    else:
+        # AI drafts cover the weeks with full ticket detail unless --history is given
+        if "--history" not in args:
+            rows = rows[rows.week_start.astype(str) >= "2026-07-06"]
+        if not force:
+            rows = rows[rows.summary.isna()]
 
     for r in rows.itertuples():
         payload = r.payload if isinstance(r.payload, dict) else json.loads(r.payload)
@@ -213,6 +245,8 @@ def main():
             print(f"  {r.week_start}: could not write summary ({exc.__class__.__name__}: {exc})")
             continue
         summary["prompt_version"] = PROMPT_VERSION
+        for item in summary.get("changes", []) + [x for x in summary.get("needs_attention", []) if isinstance(x, dict)]:
+            item["owner"] = OWNERS.get(item.get("metric"), "")
         with engine.begin() as conn:
             conn.execute(text("""
                 update public.digests set summary = cast(:s as jsonb), summary_model = :m,

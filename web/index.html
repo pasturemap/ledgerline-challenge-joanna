@@ -57,6 +57,16 @@
   .how { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .how h4 { margin: 0 0 6px; }
   .err { background: #fdecec; color: #8a1c1c; padding: 12px 16px; border-radius: 6px; }
+  .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+  .goal { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 8px; padding: 12px 14px; }
+  .goal.met { border-left-color: var(--good); } .goal.notmet { border-left-color: var(--bad); }
+  .goal .gl { font-size: 12px; color: var(--muted); } .goal .gc { font-size: 22px; font-weight: 700; margin: 4px 0; }
+  .goal .gg { font-size: 12px; } .goal .gs { font-size: 12px; font-weight: 500; }
+  .goal.met .gs { color: var(--good); } .goal.notmet .gs { color: var(--bad); }
+  .owner { font-size: 11px; color: var(--muted); white-space: nowrap; margin-left: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+  .fresh { font-size: 12px; color: var(--muted); margin-top: 12px; }
+  .range { display: flex; gap: 8px; align-items: center; margin-top: 18px; }
+  .btn.rng { padding: 5px 12px; font-size: 13px; } .btn.rng.on { background: var(--ink); color: #fff; border-color: var(--ink); }
   .toast { position: fixed; bottom: 18px; right: 18px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 6px; display: none; }
 </style>
 </head>
@@ -81,7 +91,7 @@
 const app = document.getElementById('app');
 const weekSel = document.getElementById('week');
 const statusPill = document.getElementById('status');
-let db, digests = [], checks = [], current = null, charts = [];
+let db, digests = [], checks = [], numbers = [], current = null, charts = [], range = 12;
 Chart.register(ChartDataLabels);
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -100,15 +110,25 @@ function cmp(now, before, goodDir, fmt, label) {
   return `<span class="cmp ${dir} ${good}">${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))} vs ${label}</span>`;
 }
 
+function seriesFor(key, weekStart) {
+  const upto = numbers.filter(r => r.week_start <= weekStart);
+  const pick = range === 0 ? upto : upto.slice(-range);
+  return pick.map(r => ({ week: r.week_start, value: r[key] == null ? null : Number(r[key]) }));
+}
+
 function lineChart(id, series, fmt, color) {
   const el = document.getElementById(id); if (!el) return;
+  const n = series.length, every = Math.max(1, Math.ceil(n / 12));
+  const showLabel = ctx => ctx.dataIndex === n - 1 || (n - 1 - ctx.dataIndex) % every === 0;
+  const longRange = n > 14;
   charts.push(new Chart(el, {
     type: 'line',
-    data: { labels: series.map(p => day(p.week)), datasets: [{ data: series.map(p => p.value), borderColor: color || '#2f5bd3',
-      backgroundColor: color || '#2f5bd3', tension: .25, pointRadius: 3, spanGaps: true }] },
+    data: { labels: series.map(p => longRange ? new Date(p.week + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', year: '2-digit'}) : day(p.week)),
+      datasets: [{ data: series.map(p => p.value), borderColor: color || '#2f5bd3',
+      backgroundColor: color || '#2f5bd3', tension: .25, pointRadius: longRange ? 0 : 3, borderWidth: longRange ? 1.5 : 2, spanGaps: true }] },
     options: { maintainAspectRatio: false, layout: { padding: { top: 18, right: 14, left: 6 } },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw) } },
-        datalabels: { align: 'top', anchor: 'end', font: { size: 10 }, color: '#5b6475', formatter: v => fmt(v) } },
+        datalabels: { display: showLabel, align: 'top', anchor: 'end', font: { size: 10 }, color: '#5b6475', formatter: v => fmt(v) } },
       scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 } },
                 y: { display: false, grace: '15%' } } }
   }));
@@ -135,18 +155,24 @@ function metricCards(w) {
   const cards = [];
   cards.push(`<div class="card metric"><div class="top"><h4>Annual recurring revenue</h4></div>
     <div class="val">${usd(m.arr.value)}</div>${cmp(m.arr.value, prevArr, 'up', usd, 'last week')}
+    <div class="cmp">Monthly recurring revenue ${usd(m.arr.mrr)}</div>
     <div class="chart"><canvas id="c-arr-parts"></canvas></div>
     <div class="why"><b>What moved it</b>${list(m.arr.drivers)}</div></div>`);
   cards.push(`<div class="card metric"><div class="top"><h4>Customers</h4></div>
     <div class="val">${n0(m.customers.value)}</div><span class="cmp">${m.customers.won} won · ${m.customers.lost} lost this week</span>
     <div class="why"><b>Won</b>${list(m.customers.won_names)}</div>
     <div class="why"><b>Lost</b>${list(m.customers.lost_detail.map(x => `${x.name} (${x.plan}, ${usd(x.arr)}), customer for ${x.months_as_customer} months. Reason given: ${x.reason || 'none recorded'}. Account manager: ${x.account_manager}`))}</div></div>`);
+  cards.push(`<div class="card metric"><div class="top"><h4>Net revenue retention</h4></div>
+    <div class="val">${m.retention.value == null ? 'n/a' : n1(m.retention.value) + '%'}</div><span class="cmp">${m.retention.value == null ? 'needs 12 months of history (ARR changes start Jan 2023)' : 'last 12 months · goal: over 100% · gross retention ' + n1(m.retention.gross) + '%'}</span>
+    <div class="chart"><canvas id="c-nrr"></canvas></div>
+    <p class="muted" style="margin:0">Chart: net revenue retention, last 12 months, by week</p></div>`);
   cards.push(`<div class="card metric"><div class="top"><h4>Cash collected</h4></div>
     <div class="val">${usd(m.cash.value)}</div>${cmp(m.cash.value, t.cash, 'up', usd, 'typical week')}
     <div class="chart"><canvas id="c-cash"></canvas></div>
     <div class="why"><b>Worth knowing</b>${list([
       `${m.cash.count} receipts this week: ${kv(Object.fromEntries(Object.entries(m.cash.by_method).map(([k, v]) => [k, usd(v)]))).join(', ') || 'none'}`,
-      `${m.cash.unapplied_count} receipts (${usd(m.cash.unapplied_amount)}) received but not yet matched to an invoice at week end`])}</div></div>`);
+      `${m.cash.unapplied_count} receipts (${usd(m.cash.unapplied_amount)}) received but not yet matched to an invoice at week end`])}</div>
+    ${m.cash.unmatched_over_5_days.length ? `<div class="why"><b>Waiting over 5 working days to be matched</b>${list(m.cash.unmatched_over_5_days)}</div>` : ''}</div>`);
   const od = m.overdue;
   cards.push(`<div class="card metric"><div class="top"><h4>Overdue invoices</h4></div>
     <div class="val">${usd(od.value)}</div>${cmp(od.value, od.prior, 'down', usd, 'last week')}
@@ -158,12 +184,14 @@ function metricCards(w) {
     <div class="why"><b>Probably already paid: don't chase</b>${list(od.likely_already_paid_receipts.map(r => `${r.payer} sent ${usd(r.amount)} on ${day(r.received)}, likely ${r.likely_invoice} (${r.likely_customer}); matched by ${r.how}`))}</div>
     <div class="why"><b>Overdue with an open support ticket</b>${list(od.with_open_tickets.map(x => `${x.customer}: ${usd(x.overdue)} overdue, ${x.open_tickets} open ticket${x.open_tickets > 1 ? 's' : ''} (${x.ticket_subjects.map(s => '"' + s + '"').join(', ')})`))}</div></div>`);
   const ld = m.leads;
-  cards.push(`<div class="card metric"><div class="top"><h4>Leads and time to first reply</h4></div>
+  cards.push(`<div class="card metric"><div class="top"><h4>Leads and demo response</h4></div>
     <div class="val">${ld.value} leads</div>${cmp(ld.value, t.leads, 'up', n0, 'typical week')}
-    <div class="chart"><canvas id="c-leadreply"></canvas></div>
-    <p class="muted" style="margin:0">Chart: typical hours from lead to first reply, by week</p>
+    <div class="cmp">${ld.demo_within_hour} of ${ld.demo_requests} demo requests answered within 1 working hour (goal: every time)</div>
+    <div class="chart"><canvas id="c-demo"></canvas></div>
+    <p class="muted" style="margin:0">Chart: % of demo requests answered within 1 working hour</p>
     <div class="why"><b>Why replies take this long</b>${list([
-      `Typical reply this week: ${n1(ld.reply_hours_typical)} hours (typical week ${n1(t.lead_reply)} hours)`,
+      `Typical demo request answered in ${n1(ld.demo_reply_working_hours_typical)} working hours (sales development works 8am to 5pm)`,
+      `Typical reply to any lead: ${n1(ld.reply_hours_typical)} clock hours (typical week ${n1(t.lead_reply)} hours)`,
       `${n0(ld.after_hours_share)}% arrived after 4pm or at a weekend; those waited ${n1(ld.after_hours_reply_typical)} hours vs ${n1(ld.daytime_reply_typical)} for daytime leads`,
       `${ld.still_waiting} leads (${ld.still_waiting_demo} demo requests) had no reply by Monday morning`,
       `Not real prospects: ${kv(ld.not_prospects).join(', ')}`])}</div></div>`);
@@ -171,17 +199,28 @@ function metricCards(w) {
   cards.push(`<div class="card metric"><div class="top"><h4>New business pipeline</h4></div>
     <div class="val">${usd(pl.value)}</div><span class="cmp">${pl.open_count} open deals · ${pl.created} created (${usd(pl.created_value)})</span>
     <div class="chart"><canvas id="c-won"></canvas></div>
-    <p class="muted" style="margin:0">Chart: new business won by week</p>
-    <div class="why"><b>Won</b>${list(pl.won_names)}</div>
+    <p class="muted" style="margin:0">Chart: bookings (new business won) by week</p>
+    <div class="why"><b>Bookings this week: ${usd(pl.won_value)}</b>${list(pl.won_names)}</div>
     <div class="why"><b>Lost</b>${list(pl.lost ? [`${pl.lost} deals, ${usd(pl.lost_value)}. Reasons: ${kv(pl.loss_reasons).join(', ')}${Object.keys(pl.lost_to).length ? '. Lost to: ' + kv(pl.lost_to).join(', ') : ''}`] : [])}</div>
     ${pl.slipped_count ? `<div class="why"><b>Past expected close, no update</b>${list(pl.slipped)}</div>` : ''}</div>`);
   const sp = m.support;
+  if (sp.available === false) {
+    const mr = sp.monthly_report;
+    cards.push(`<div class="card metric"><div class="top"><h4>Support</h4></div>
+      <div class="val">${mr ? mr.tickets + ' tickets' : 'n/a'}</div><span class="cmp">${mr ? 'whole month of ' + mr.month + ', from the monthly support report' : ''}</span>
+      <div class="chart"><canvas id="c-sla"></canvas></div>
+      <div class="why"><b>Limited detail</b>${list([
+        'Ticket-level records start July 1, 2026, so weekly support numbers, Enterprise misses and topics are not available for this week.',
+        ...(mr ? [`Monthly report: ${mr.on_time_pct}% answered on time, ${mr.satisfied_pct}% satisfied`] : [])])}</div></div>`);
+    return cards.join('');
+  }
   cards.push(`<div class="card metric"><div class="top"><h4>Support</h4></div>
     <div class="val">${sp.value} tickets</div>${cmp(sp.value, t.tickets, 'down', n0, 'typical week')}
     <div class="chart"><canvas id="c-sla"></canvas></div>
     <p class="muted" style="margin:0">Chart: % of tickets answered within the response target</p>
     <div class="why"><b>What stands out</b>${list([
       `${n0(sp.sla_met_pct)}% answered within target (typical week ${n0(t.sla)}%)`,
+      `Backlog: ${sp.open_at_week_end} open tickets at week end (typical week ${n0(t.backlog)})`,
       `Enterprise: ${sp.enterprise_missed} of ${sp.enterprise_tickets} tickets missed the 1-hour commitment`,
       `Satisfaction ${sp.csat_pct == null ? 'n/a' : n0(sp.csat_pct) + '%'} from ${sp.csat_rated} ratings (floor 84%)`,
       `By category: ${kv(sp.by_category).join(', ')}`,
@@ -192,16 +231,19 @@ function metricCards(w) {
 
 function summaryBlock(row) {
   const w = row.payload, s = row.summary;
-  const flags = `<h3>Needs attention (computed)</h3><ul class="flags">${w.flags.map(f => `<li><span class="t">${esc(f)}</span></li>`).join('')}</ul>`;
+  const ftext = f => typeof f === 'string' ? f : f.text;
+  const fowner = f => typeof f === 'string' ? '' : `<span class="owner">${esc(f.owner)}</span>`;
+  const flags = `<h3>Needs attention (computed)</h3><ul class="flags">${w.flags.map(f => `<li><span class="t">${esc(ftext(f))}</span>${fowner(f)}</li>`).join('')}</ul>` + freshLine(w);
   if (!s) {
     return `<div class="card summary"><h2>Week of ${day(w.week_start)}</h2>
-      <p class="muted">No AI draft for this week yet. The numbers and flags below are computed straight from the data.</p>${flags}</div>`;
+      <p class="muted">${w.week_start < '2026-07-06' ? 'AI drafts cover the weeks with full ticket detail, from July 2026.' : 'No AI draft for this week yet.'} The numbers and flags below are computed straight from the data.</p>${flags}</div>`;
   }
   const chk = arr => arr && arr.length ? `<span class="chk" title="This number is not in the computed facts">Check: ${arr.join(', ')}</span>` : '';
   const fbBtns = (key) => `<span class="fb" data-key="${esc(key)}"><button class="right">Right</button> <button class="wrong">Wrong</button></span>`;
   const items = (arr, checksArr, prefix, withTag) => (arr || []).map((x, i) => {
-    const txt = typeof x === 'string' ? x : x.text; const tag = withTag && x.metric ? `<span class="tag">${esc(x.metric)}</span>` : '';
-    return `<li><span class="t">${tag}${esc(txt)}${chk(checksArr && checksArr[i])}</span>${fbBtns(prefix + i)}</li>`; }).join('');
+    const txt = typeof x === 'string' ? x : x.text; const tag = withTag && x.metric ? `<span class="tag">${esc(x.metric.replace('_', ' '))}</span>` : '';
+    const own = x.owner ? `<span class="owner">${esc(x.owner)}</span>` : '';
+    return `<li><span class="t">${tag}${esc(txt)}${chk(checksArr && checksArr[i])}</span>${own}${fbBtns(prefix + i)}</li>`; }).join('');
   const approved = row.status === 'approved';
   return `<div class="card summary">
     <h2>Week of ${day(w.week_start)} ${w.partial_week ? '<span class="muted" style="font-size:13px">(partial week)</span>' : ''}</h2>
@@ -210,6 +252,7 @@ function summaryBlock(row) {
     <h3>What changed and why</h3><ul>${items(s.changes, s.checks && s.checks.changes, 'change-', true)}</ul>
     <h3>Needs attention</h3><ul>${items(s.needs_attention, s.checks && s.checks.needs_attention, 'attention-')}</ul>
     ${(s.not_explained || []).length ? `<h3>Not explained by the data</h3><ul>${items(s.not_explained, s.checks && s.checks.not_explained, 'unexplained-')}</ul>` : ''}
+    ${freshLine(w)}
     <div id="editor" style="display:none;margin-top:14px"><textarea id="edit-text"></textarea>
       <input id="note" placeholder="Note on what you changed (optional)" style="width:100%;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:6px"></div>
     <div class="actions">
@@ -220,12 +263,26 @@ function summaryBlock(row) {
     </div></div>`;
 }
 
+function freshLine(w) {
+  if (!w.freshness) return '';
+  const parts = Object.entries(w.freshness).map(([k, v]) => `${k} ${!v ? 'none' : /^\d{4}-/.test(v) ? day(v) : v}`).join(' · ');
+  return `<div class="fresh">Data current to: ${parts}${w.stale_sources && w.stale_sources.length ? ` · <b style="color:var(--bad)">Stale: ${w.stale_sources.join(', ')}</b>` : ''}</div>`;
+}
+
+function goalsBlock(w) {
+  if (!w.goals) return '';
+  return `<div class="goals">${w.goals.map(g => `<div class="goal ${g.status === 'met' ? 'met' : g.status === 'not met' ? 'notmet' : ''}">
+    <div class="gl">${esc(g.label)}</div><div class="gc">${esc(g.current)}</div>
+    <div class="gg">Goal: ${esc(g.goal)}</div><div class="gs">${g.status === 'met' ? 'On goal' : g.status === 'not met' ? 'Not on goal' : 'No data'}${g.note ? ' · ' + esc(g.note) : ''}</div></div>`).join('')}</div>`;
+}
+
 function summaryText(row) {
   if (row.edited_summary) return row.edited_summary;
   const s = row.summary, w = row.payload;
   if (!s) return '';
   return [`*Monday Digest, week of ${day(w.week_start)}*`, s.headline, '', '*What changed and why*',
-    ...s.changes.map(c => `• ${c.text}`), '', '*Needs attention*', ...s.needs_attention.map(x => `• ${x}`),
+    ...s.changes.map(c => `• ${c.text}${c.owner ? ' (' + c.owner.split(',')[0] + ')' : ''}`), '', '*Needs attention*',
+    ...s.needs_attention.map(x => typeof x === 'string' ? `• ${x}` : `• ${x.text}${x.owner ? ' (' + x.owner.split(',')[0] + ')' : ''}`),
     ...((s.not_explained || []).length ? ['', '*Not explained by the data*', ...s.not_explained.map(x => `• ${x}`)] : []),
     '', `Full digest: ${location.origin}${location.pathname}?week=${w.week_start}`].join('\n');
 }
@@ -237,7 +294,9 @@ function render(row) {
   statusPill.className = 'pill ' + (row.status === 'approved' ? 'approved' : 'draft');
   const checkRows = checks.map(c => `<tr><td class="${c.level}">${c.level === 'ok' ? '✓' : c.level === 'warn' ? '!' : '✗'}</td>
     <td>${esc(c.check_name)}</td><td>${esc(c.period)}</td><td>${esc(c.source_value)}</td><td>${esc(c.digest_value)}</td><td class="muted">${esc(c.note)}</td></tr>`).join('');
-  app.innerHTML = summaryBlock(row) + `<div class="grid">${metricCards(w)}</div>
+  const rangeBar = `<div class="range"><span class="muted">Charts show</span>
+    ${[[12, '12 weeks'], [52, '1 year'], [0, 'All since 2023']].map(([v, l]) => `<button class="btn rng ${range === v ? 'on' : ''}" data-r="${v}">${l}</button>`).join('')}</div>`;
+  app.innerHTML = summaryBlock(row) + goalsBlock(w) + rangeBar + `<div class="grid">${metricCards(w)}</div>
     <h2 class="section-title">Numbers check</h2>
     <div class="card"><p class="muted" style="margin-top:0">Every digest number is rebuilt from source records, then checked against the reports Ledgerline already trusts.</p>
       <table><thead><tr><th></th><th>Check</th><th>Period</th><th>Source report</th><th>Digest</th><th>Note</th></tr></thead><tbody>${checkRows}</tbody></table></div>
@@ -247,13 +306,15 @@ function render(row) {
       <div class="card"><h4>AI drafts the words</h4><p class="muted">Claude writes the summary from the computed facts only. Any number it writes that is not in the facts is marked in red. Ticket text never goes to the AI: the support policy requires a data processing agreement first.</p></div>
       <div class="card"><h4>The COO decides</h4><p class="muted">Nothing is sent until the COO approves. Right and Wrong marks on each line are saved so explanations can be tuned. Actions stay with the leadership team.</p></div>
     </div>`;
-  const s = w.series;
+  const ws = w.week_start, S = k => seriesFor(k, ws);
   barChart('c-arr-parts', w.metrics.arr.parts.map(p => p[0]), w.metrics.arr.parts.map(p => p[1]), short);
-  lineChart('c-cash', s.cash, short);
-  lineChart('c-overdue', s.overdue, short, '#b42318');
-  lineChart('c-leadreply', s.lead_reply, v => v == null ? '' : n1(v) + 'h', '#b54708');
-  lineChart('c-won', s.won_value, short, '#1f7a4d');
-  lineChart('c-sla', s.sla, v => v == null ? '' : Math.round(v) + '%', '#6941c6');
+  lineChart('c-cash', S('cash'), short);
+  lineChart('c-overdue', S('overdue'), short, '#b42318');
+  lineChart('c-demo', S('demo_within_hour'), v => v == null ? '' : Math.round(v) + '%', '#b54708');
+  lineChart('c-nrr', S('nrr'), v => v == null ? '' : n1(v) + '%', '#1f7a4d');
+  lineChart('c-won', S('won_value'), short, '#1f7a4d');
+  lineChart('c-sla', S('sla'), v => v == null ? '' : Math.round(v) + '%', '#6941c6');
+  document.querySelectorAll('.rng').forEach(b => b.onclick = () => { range = Number(b.dataset.r); render(current); });
   wireActions(row);
 }
 
@@ -285,21 +346,31 @@ function wireActions(row) {
   };
 }
 
+async function loadWeek(ws) {
+  const { data, error } = await db.from('digests').select('*').eq('week_start', ws).single();
+  if (error) { app.innerHTML = `<div class="err">Could not read the digest: ${esc(error.message)}</div>`; return; }
+  const i = digests.findIndex(d => d.week_start === ws); if (i >= 0) digests[i] = { ...digests[i], ...data };
+  render(data);
+}
+
 async function start() {
   if (!window.APP_CONFIG || APP_CONFIG.SUPABASE_URL.includes('YOUR-')) {
     app.innerHTML = '<div class="err">Fill in web/config.js with your Supabase project URL and publishable key.</div>'; return; }
   db = supabase.createClient(APP_CONFIG.SUPABASE_URL, APP_CONFIG.SUPABASE_ANON_KEY);
-  const [d, c] = await Promise.all([
-    db.from('digests').select('*').order('week_start', { ascending: false }),
-    db.from('numbers_checks').select('*').order('id')]);
+  const [d, c, n] = await Promise.all([
+    db.from('digests').select('week_start,status,summary_written_at').order('week_start', { ascending: false }),
+    db.from('numbers_checks').select('*').order('id'),
+    db.from('weekly_numbers').select('*').order('week_start')]);
   if (d.error) { app.innerHTML = `<div class="err">Could not read digests: ${esc(d.error.message)}. Run scripts/build_digests.py first.</div>`; return; }
-  digests = d.data; checks = c.data || [];
+  digests = d.data; checks = c.data || []; numbers = n.data || [];
   if (!digests.length) { app.innerHTML = '<div class="err">No digests yet. Run scripts/build_digests.py.</div>'; return; }
-  weekSel.innerHTML = digests.map(r => `<option value="${r.week_start}">${day(r.week_start)}${r.status === 'approved' ? ' ✓' : ''}</option>`).join('');
+  const years = [...new Set(digests.map(r => r.week_start.slice(0, 4)))];
+  weekSel.innerHTML = years.map(y => `<optgroup label="${y}">${digests.filter(r => r.week_start.startsWith(y)).map(r =>
+    `<option value="${r.week_start}">${day(r.week_start)}${r.status === 'approved' ? ' ✓ approved' : r.summary_written_at ? ' · AI draft' : ''}</option>`).join('')}</optgroup>`).join('');
   const want = new URLSearchParams(location.search).get('week');
-  const row = digests.find(r => r.week_start === want) || digests[0];
-  weekSel.value = row.week_start; render(row);
-  weekSel.onchange = () => { const r = digests.find(x => x.week_start === weekSel.value); history.replaceState(null, '', '?week=' + r.week_start); render(r); };
+  const first = digests.find(r => r.week_start === want) || digests[0];
+  weekSel.value = first.week_start; await loadWeek(first.week_start);
+  weekSel.onchange = () => { history.replaceState(null, '', '?week=' + weekSel.value); loadWeek(weekSel.value); };
 }
 start();
 </script>

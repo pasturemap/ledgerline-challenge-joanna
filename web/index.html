@@ -582,7 +582,8 @@ function disputeCard(w) {
   const view = x => { const d = disputeFor(x.customer_id); return d ? { ...x, owner: d.owner || x.owner, due: d.due_date ? String(d.due_date).slice(0, 10) : x.due, status: d.status || x.status } : x; };
   const total = rows.reduce((a, x) => a + x.overdue, 0);
   return `<div class="card mt"><div class="cardhead"><h3>Disputes <span class="hint">overdue invoices a support ticket disputes · each has an owner, a resolve-by date and a status that carries week to week · past-date disputes go to Needs attention</span></h3>${ownerChip('Dana Ruiz, VP Finance')}</div>
-    <p class="small muted" style="margin:0 0 8px">${rows.length} disputes · ${usd(total)}. Owners are proposed (the account manager, with the support agent on the ticket) until the Head of Customer Success and the VP Finance agree. Dates default to 10 working days after the dispute first appeared; Dana can change them.</p>
+    <p class="small muted" style="margin:0 0 8px">${rows.length} disputes · ${usd(total)}. Owners are proposed (the account manager, with the support agent on the ticket) until the Head of Customer Success and the VP Finance agree. Dates default to 10 working days after the dispute first appeared; Dana can change them.
+      Ticket links open the ticket in Zendesk; in this challenge build they point to a placeholder address until Ledgerline's Zendesk address is set in config.js.</p>
     ${tbl(['Customer', 'Disputed ', 'Ticket', 'Proposed owner', 'Support agent', 'On hold since', 'Resolve by', 'Status', ''], rows.map(view).map(x => {
       const late = x.status !== 'paid' && x.status !== 'credit note issued' && current.week_end > x.due;
       const disputing = (x.tickets || []).filter(t => (t.names_invoice || []).length);
@@ -859,7 +860,7 @@ function scrollToDef() {
 }
 function pageSources() {
   const last = runs[0], sys = [...new Set(sources.map(s => s.system))], passed = checks.filter(c => c.ok).length;
-  return `<div class="note">Challenge build: each dataset below is loaded from the Ledgerline data room exports (data as of Oct 31, 2026). In production the scheduled job pulls the same datasets from each system's API at the start of every run.</div>
+  return `<div class="note">Challenge build: each dataset below is loaded from the Ledgerline data room exports (data as of Oct 31, 2026). In production the scheduled job pulls the same datasets from each system's API at the start of every run. Ticket links point to a placeholder Zendesk address until Ledgerline's is set in config.js (ZENDESK_TICKET_URL).</div>
   <div class="card mt"><h3>How the digest is made each Monday</h3><div class="flow">
     <div class="step"><b>Source systems</b><span>${sys.map(esc).join(' · ')}</span></div><div class="arrow">→</div>
     <div class="step"><b>Scheduled job</b><span>GitHub Actions: daily data sync, Monday 6:00 AM digest, or run by hand</span></div><div class="arrow">→</div>
